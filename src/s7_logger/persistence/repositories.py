@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,9 +14,13 @@ from s7_logger.domain.enums import (
     DataType,
     PLCDriver,
     PLCFamily,
+    ReadQuality,
 )
+from s7_logger.domain.models import ConnectionStatus
 from s7_logger.persistence.models import (
+    LoggerControl,
     LogSession,
+    Measurement,
     PLCConnection,
     PLCConnectionStatus,
     Tag,
@@ -67,6 +71,12 @@ def _utc_datetime(value: datetime, field: str) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise PersistenceValidationError(f"{field} must be timezone-aware")
     return value.astimezone(UTC)
+
+
+def _numeric_value(value: bool | int | float | None) -> float | None:
+    if value is None:
+        return None
+    return float(value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,6 +210,22 @@ class PLCConnectionRepository:
         model.updated_at = datetime.now(UTC)
         self._flush()
         return model
+
+    def update_status(
+        self,
+        connection_id: UUID,
+        status: ConnectionStatus,
+    ) -> PLCConnectionStatus:
+        model = self.require(connection_id)
+        if model.status is None:
+            raise PersistenceNotFoundError(f"PLC connection {connection_id} has no status row")
+        model.status.state = status.state
+        model.status.last_successful_read = status.last_successful_read
+        model.status.diagnostic_code = status.diagnostic_code
+        model.status.diagnostic_detail = status.diagnostic_detail
+        model.status.updated_at = datetime.now(UTC)
+        self._flush()
+        return model.status
 
     def delete(self, connection_id: UUID) -> None:
         self._session.delete(self.require(connection_id))
@@ -366,3 +392,162 @@ class LogSessionRepository:
         except IntegrityError as error:
             self._session.rollback()
             raise PersistenceConflictError("Log session violates a database constraint") from error
+
+
+class MeasurementRepository:
+    """Append-only batched storage for normalized read outcomes."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def append(
+        self,
+        *,
+        session_id: UUID,
+        tag_id: UUID,
+        observed_at: datetime,
+        value: bool | int | float | None,
+        quality: ReadQuality,
+        diagnostic_code: str | None = None,
+        diagnostic_detail: str | None = None,
+    ) -> Measurement:
+        model = Measurement(
+            session_id=session_id,
+            tag_id=tag_id,
+            observed_at=_utc_datetime(observed_at, "observed_at"),
+            value_numeric=_numeric_value(value),
+            quality=quality,
+            diagnostic_code=_optional_text(diagnostic_code, "diagnostic_code"),
+            diagnostic_detail=_optional_text(diagnostic_detail, "diagnostic_detail"),
+        )
+        if quality is ReadQuality.GOOD and value is None:
+            raise PersistenceValidationError("GOOD measurements require a value")
+        if quality is not ReadQuality.GOOD and value is not None:
+            raise PersistenceValidationError("failed measurements must not contain a value")
+        self._session.add(model)
+        self._flush()
+        return model
+
+    def append_many(
+        self,
+        session_id: UUID,
+        values: list[
+            tuple[
+                UUID,
+                datetime,
+                bool | int | float | None,
+                ReadQuality,
+                str | None,
+                str | None,
+            ]
+        ],
+    ) -> int:
+        rows: list[Measurement] = []
+        for tag_id, observed_at, value, quality, code, detail in values:
+            if quality is ReadQuality.GOOD and value is None:
+                raise PersistenceValidationError("GOOD measurements require a value")
+            if quality is not ReadQuality.GOOD and value is not None:
+                raise PersistenceValidationError("failed measurements must not contain a value")
+            rows.append(
+                Measurement(
+                    session_id=session_id,
+                    tag_id=tag_id,
+                    observed_at=_utc_datetime(observed_at, "observed_at"),
+                    value_numeric=_numeric_value(value),
+                    quality=quality,
+                    diagnostic_code=_optional_text(code, "diagnostic_code"),
+                    diagnostic_detail=_optional_text(detail, "diagnostic_detail"),
+                )
+            )
+        self._session.add_all(rows)
+        self._flush()
+        return len(rows)
+
+    def list_for_session(
+        self, session_id: UUID, *, tag_id: UUID | None = None
+    ) -> list[Measurement]:
+        statement = (
+            select(Measurement)
+            .where(Measurement.session_id == session_id)
+            .order_by(Measurement.observed_at, Measurement.id)
+        )
+        if tag_id is not None:
+            statement = statement.where(Measurement.tag_id == tag_id)
+        return list(self._session.scalars(statement))
+
+    def _flush(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            self._session.rollback()
+            raise PersistenceConflictError("Measurement violates a database constraint") from error
+
+
+class LoggerControlRepository:
+    """Single-writer desired state for the long-running poller."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def desired_state(self) -> LogSessionStatus:
+        control = self._session.get(LoggerControl, 1)
+        if control is None:
+            raise PersistenceNotFoundError("logger_control singleton is missing")
+        return (
+            LogSessionStatus.RUNNING
+            if control.desired_state == LogSessionStatus.RUNNING.value
+            else LogSessionStatus.STOPPED
+        )
+
+    def request_run(self) -> None:
+        self._set(LogSessionStatus.RUNNING)
+
+    def request_stop(self) -> None:
+        self._set(LogSessionStatus.STOPPED)
+
+    def _set(self, state: LogSessionStatus) -> None:
+        control = self._session.get(LoggerControl, 1)
+        if control is None:
+            raise PersistenceNotFoundError("logger_control singleton is missing")
+        control.desired_state = state.value
+        control.updated_at = datetime.now(UTC)
+        self._flush()
+
+    def _flush(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            self._session.rollback()
+            raise PersistenceConflictError(
+                "Logger control violates a database constraint"
+            ) from error
+
+
+def interrupt_open_sessions(session: Session, *, ended_at: datetime) -> int:
+    """Mark startup remnants as interrupted because polling is not automatically resumed."""
+    normalized_end = _utc_datetime(ended_at, "ended_at")
+    open_session_ids = list(
+        session.scalars(select(LogSession.id).where(LogSession.status == LogSessionStatus.RUNNING))
+    )
+    if open_session_ids:
+        for model in session.scalars(select(LogSession).where(LogSession.id.in_(open_session_ids))):
+            if normalized_end < model.started_at:
+                model.ended_at = model.started_at
+            else:
+                model.ended_at = normalized_end
+            model.status = LogSessionStatus.INTERRUPTED
+    return len(open_session_ids)
+
+
+def disconnect_all_connections(session: Session) -> int:
+    """Set all operational connection statuses to a clean stopped state."""
+    connection_ids = list(session.scalars(select(PLCConnectionStatus.plc_connection_id)))
+    session.execute(
+        update(PLCConnectionStatus).values(
+            state=ConnectionState.DISCONNECTED,
+            diagnostic_code=None,
+            diagnostic_detail=None,
+            updated_at=datetime.now(UTC),
+        )
+    )
+    return len(connection_ids)

@@ -8,13 +8,17 @@ from s7_logger.persistence.database import (
 from s7_logger.persistence.models import (
     AppUser,
     Base,
+    LoggerControl,
     LogSession,
+    Measurement,
     PLCConnection,
     PLCConnectionStatus,
     Tag,
 )
 from s7_logger.persistence.repositories import (
+    LoggerControlRepository,
     LogSessionRepository,
+    MeasurementRepository,
     PersistenceConflictError,
     PersistenceNotFoundError,
     PersistenceValidationError,
@@ -22,6 +26,8 @@ from s7_logger.persistence.repositories import (
     PLCConnectionSpec,
     TagRepository,
     TagSpec,
+    disconnect_all_connections,
+    interrupt_open_sessions,
 )
 from s7_logger.persistence.session_types import LogSessionStatus
 
@@ -31,6 +37,10 @@ __all__ = [
     "LogSession",
     "LogSessionRepository",
     "LogSessionStatus",
+    "LoggerControl",
+    "LoggerControlRepository",
+    "Measurement",
+    "MeasurementRepository",
     "PLCConnection",
     "PLCConnectionRepository",
     "PLCConnectionSpec",
@@ -43,5 +53,7 @@ __all__ = [
     "TagSpec",
     "create_database_engine",
     "create_session_factory",
+    "disconnect_all_connections",
+    "interrupt_open_sessions",
     "session_scope",
 ]

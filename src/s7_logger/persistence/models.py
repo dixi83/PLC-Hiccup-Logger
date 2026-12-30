@@ -6,10 +6,12 @@ from typing import Final, TypeVar
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -29,6 +31,7 @@ from s7_logger.domain.enums import (
     DataType,
     PLCDriver,
     PLCFamily,
+    ReadQuality,
 )
 from s7_logger.persistence.session_types import LogSessionStatus
 
@@ -275,3 +278,67 @@ class LogSession(Base):
         Uuid(), ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True
     )
     notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
+
+
+class Measurement(Base):
+    """One append-only measurement or failed-read observation."""
+
+    __tablename__ = "measurement"
+    __table_args__ = (
+        CheckConstraint(
+            "quality IN ('GOOD', 'BAD_READ', 'COMMUNICATION_ERROR')",
+            name="ck_measurement_quality",
+        ),
+        CheckConstraint(
+            "((quality = 'GOOD' AND value_numeric IS NOT NULL) OR "
+            "(quality <> 'GOOD' AND value_numeric IS NULL))",
+            name="ck_measurement_value_quality",
+        ),
+        CheckConstraint(
+            "diagnostic_code IS NULL OR length(trim(diagnostic_code)) > 0",
+            name="ck_measurement_diagnostic_code_not_empty",
+        ),
+        Index("ix_measurement_session_tag_time", "session_id", "tag_id", "observed_at"),
+        Index("ix_measurement_tag_time", "tag_id", "observed_at"),
+        Index(
+            "ix_measurement_observed_at_brin",
+            "observed_at",
+            postgresql_using="brin",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger(), primary_key=True, autoincrement=True)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    tag_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("tag.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    session_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("log_session.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    value_numeric: Mapped[float | None] = mapped_column(Float(), nullable=True)
+    quality: Mapped[ReadQuality] = mapped_column(_enum("read_quality", ReadQuality), nullable=False)
+    diagnostic_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    diagnostic_detail: Mapped[str | None] = mapped_column(Text(), nullable=True)
+
+
+class LoggerControl(Base):
+    """Singleton desired global logger state."""
+
+    __tablename__ = "logger_control"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_logger_control_singleton"),
+        CheckConstraint(
+            "desired_state IN ('RUNNING', 'STOPPED')",
+            name="ck_logger_control_state",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(SmallInteger(), primary_key=True)
+    desired_state: Mapped[str] = mapped_column(String(16), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=_NOW_DEFAULT
+    )
