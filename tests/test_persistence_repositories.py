@@ -10,9 +10,15 @@ from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.engine import Engine
 
+from s7_logger.config import SecretValue
 from s7_logger.domain import AddressKind, DataType, PLCDriver, PLCFamily
 from s7_logger.domain.enums import ConnectionState
 from s7_logger.persistence import (
+    AdminRepository,
+    AppSessionRepository,
+    GraphRepository,
+    GraphSeriesSpec,
+    GraphSpec,
     LogSessionRepository,
     LogSessionStatus,
     PersistenceConflictError,
@@ -24,6 +30,7 @@ from s7_logger.persistence import (
     create_session_factory,
     session_scope,
 )
+from s7_logger.security import CredentialEncryption
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
@@ -223,3 +230,92 @@ def test_log_session_lifecycle_and_single_running_guard(postgres_engine: Engine)
         persisted = LogSessionRepository(session).require(session_id)
         assert persisted.notes == "Integration test"
         assert persisted.started_at == started_at
+
+
+@pytest.mark.postgresql
+def test_admin_graph_and_encrypted_credential_repositories(postgres_engine: Engine) -> None:
+    factory = create_session_factory(postgres_engine)
+    token: str
+    user_id: UUID
+    connection_id: UUID
+    tag_id: UUID
+    graph_id: UUID
+    plaintext_password = "postgresql-integration-secret"  # noqa: S105
+
+    with session_scope(factory) as session:
+        user = AdminRepository(session).bootstrap()
+        user_id = user.id
+        assert user.must_change_password
+        assert AdminRepository(session).authenticate("admin", "admin") is user
+        _, token = AppSessionRepository(session).create(user.id)
+
+        connection = PLCConnectionRepository(session).create(
+            PLCConnectionSpec(
+                name="Authenticated PLC",
+                host="192.0.2.30",
+                plc_family=PLCFamily.S7_1500,
+                communication_driver=PLCDriver.S7COMMPLUS,
+                rack=None,
+                slot=None,
+            )
+        )
+        encrypted_envelope = CredentialEncryption(
+            SecretValue("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+        ).encrypt(plaintext_password, connection_id=connection.id)
+        assert plaintext_password not in encrypted_envelope
+        PLCConnectionRepository(session).set_credentials(
+            connection.id,
+            username="logger",
+            encrypted_password=encrypted_envelope,
+        )
+        connection_id = connection.id
+        tag = TagRepository(session).create(
+            TagSpec(
+                plc_connection_id=connection.id,
+                name="Temperature",
+                address_or_symbolic_path="Main.Temperature",
+                address_kind=AddressKind.SYMBOLIC,
+                data_type=DataType.REAL,
+            )
+        )
+        tag_id = tag.id
+        graph = GraphRepository(session).create(
+            GraphSpec(
+                name="Process values",
+                series=(
+                    GraphSeriesSpec(tag_id=tag.id, color="#00B8D9", sort_order=0),
+                ),
+            )
+        )
+        graph_id = graph.id
+
+    with session_scope(factory) as session:
+        assert AppSessionRepository(session).user_for_token(token).id == user_id
+        persisted = PLCConnectionRepository(session).require(connection_id)
+        assert persisted.credential_username == "logger"
+        assert persisted.encrypted_password is not None
+        assert plaintext_password not in persisted.encrypted_password
+        assert (
+            CredentialEncryption(
+                SecretValue("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+            ).decrypt(persisted.encrypted_password, connection_id=connection_id)
+            == plaintext_password
+        )
+        graph = GraphRepository(session).require(graph_id)
+        assert len(graph.series) == 1
+        assert graph.series[0].tag_id == tag_id
+        assert graph.series[0].color == "#00B8D9"
+        AdminRepository(session).change_password(
+            user_id,
+            "admin",
+            "replacement-admin-password",
+        )
+
+    with session_scope(factory) as session:
+        user = AdminRepository(session).require_active(user_id)
+        assert not user.must_change_password
+        assert AdminRepository(session).authenticate("admin", "replacement-admin-password") is user
+        assert AdminRepository(session).authenticate("admin", "admin") is None
+        GraphRepository(session).delete(graph_id)
+        TagRepository(session).delete(tag_id)
+        PLCConnectionRepository(session).delete(connection_id)

@@ -6,10 +6,14 @@ import pytest
 from s7_logger.config.settings import SettingsError, load_settings
 
 TEST_DATABASE_VALUE = "operator-generated-value-2026"
+TEST_MASTER_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 
 def _environment(**overrides: str) -> dict[str, str]:
-    environment = {"S7_LOGGER_DATABASE_PASSWORD": TEST_DATABASE_VALUE}
+    environment = {
+        "S7_LOGGER_DATABASE_PASSWORD": TEST_DATABASE_VALUE,
+        "S7_LOGGER_CREDENTIAL_MASTER_KEY": TEST_MASTER_KEY,
+    }
     environment.update(overrides)
     return environment
 
@@ -23,6 +27,7 @@ def test_loads_safe_defaults_with_external_database_secret() -> None:
     assert settings.database.name == "s7_logger"
     assert settings.database.username == "s7_logger"
     assert settings.database.password.get_secret_value() == TEST_DATABASE_VALUE
+    assert settings.credential_keys.current.get_secret_value() == TEST_MASTER_KEY
 
 
 def test_loads_nonsecret_overrides_and_redacts_secret() -> None:
@@ -53,7 +58,12 @@ def test_loads_database_secret_from_file(tmp_path: Path) -> None:
     secret_path = tmp_path / "database-password"
     secret_path.write_text(f"{TEST_DATABASE_VALUE}\n", encoding="utf-8")
 
-    settings = load_settings({"S7_LOGGER_DATABASE_PASSWORD_FILE": str(secret_path)})
+    settings = load_settings(
+        {
+            "S7_LOGGER_DATABASE_PASSWORD_FILE": str(secret_path),
+            "S7_LOGGER_CREDENTIAL_MASTER_KEY": TEST_MASTER_KEY,
+        }
+    )
 
     assert settings.database.password.get_secret_value() == TEST_DATABASE_VALUE
 
@@ -84,6 +94,7 @@ def test_rejects_direct_and_file_secret_sources_together(tmp_path: Path) -> None
             {
                 "S7_LOGGER_DATABASE_PASSWORD": TEST_DATABASE_VALUE,
                 "S7_LOGGER_DATABASE_PASSWORD_FILE": str(secret_path),
+                "S7_LOGGER_CREDENTIAL_MASTER_KEY": TEST_MASTER_KEY,
             }
         )
 
@@ -106,3 +117,33 @@ def test_rejects_invalid_database_port(port: str) -> None:
 def test_rejects_invalid_settings(name: str, value: str) -> None:
     with pytest.raises(SettingsError):
         load_settings(_environment(**{name: value}))
+
+
+def test_loads_previous_credential_key_from_file(tmp_path: Path) -> None:
+    key_path = tmp_path / "previous-master-key"
+    key_path.write_text("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\n", encoding="utf-8")
+
+    settings = load_settings(
+        _environment(S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS_FILE=str(key_path))
+    )
+
+    assert settings.credential_keys.previous is not None
+    assert settings.credential_keys.previous.get_secret_value().startswith("AQEBA")
+    assert "AQEBA" not in json.dumps(settings.to_safe_dict())
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ("not-base64", "base64"),
+        ("c2hvcnQ=", "exactly 32 bytes"),
+    ],
+)
+def test_rejects_invalid_credential_master_keys(value: str, message: str) -> None:
+    with pytest.raises(SettingsError, match=message):
+        load_settings(
+            {
+                "S7_LOGGER_DATABASE_PASSWORD": TEST_DATABASE_VALUE,
+                "S7_LOGGER_CREDENTIAL_MASTER_KEY": value,
+            }
+        )

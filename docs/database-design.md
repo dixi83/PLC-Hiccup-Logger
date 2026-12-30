@@ -45,9 +45,10 @@ Suggested fields:
 
 Validation must enforce the approved family/driver matrix: S7-300/400 use classic S7; S7-1200/1500 use S7CommPlus only. Do not allow S7-1200/1500 to select PUT/GET/classic-S7 fallback.
 
-Do not store unencrypted passwords or private keys in the connection row. Credential references
-or encrypted fields are intentionally absent from the initial migration until OI-016 selects the
-encrypted-at-rest format and key-rotation behavior.
+Do not store unencrypted passwords or private keys in the connection row. Revision `20261230_03`
+adds an optional credential username and a versioned AES-256-GCM password envelope. The password
+key is external to PostgreSQL. API responses expose only username and a boolean `has_password`
+value, never the envelope or decrypted value.
 
 ### 2.3 `tag`
 
@@ -105,6 +106,10 @@ V1 permits only one active global session.
 The initial migration also creates `plc_connection_status` as a one-to-one operational metadata
 record with a closed connection state, UTC last-successful-read timestamp, and sanitized diagnostic
 fields. It does not store raw clients, protocol request objects, or credentials.
+
+Revision `20261230_03` also creates `graph`/`graph_series` configuration and hashed, expiring
+`app_session` records. Series colors belong to the graph/tag relationship. Session cookies contain
+an opaque random token; only its SHA-256 identifier is persisted. It does not store raw clients, protocol request objects, or credentials.
 
 The persistence implementation maps these metadata tables with SQLAlchemy 2.1. Repository
 boundaries provide validated CRUD for PLC connections and tags and controlled creation, lookup,
@@ -193,8 +198,8 @@ Avoid indexing every measurement column. Select indexes after query profiling.
 Revision `20261230_01` creates the user, connection, connection-status, tag, and logging
 session metadata. PostgreSQL constraints enforce the family/driver mapping, supported tag values,
 positive poll intervals, session time order, and at most one `RUNNING` session. The high-volume
-measurement table and logger control singleton are added by revision `20261230_02`. Graph-specific
-tables remain outside these revisions.
+measurement table and logger control singleton are added by revision `20261230_02`. Revision
+`20261230_03` adds application sessions, encrypted connection credentials, and graph tables.
 
 Alembic is connected to the ORM metadata for schema comparison. The repository layer targets the
 existing revision rather than creating a parallel schema, and its PostgreSQL integration tests
@@ -202,9 +207,8 @@ upgrade an empty test database, execute repository round trips, and downgrade it
 
 ## 8. Open design decisions
 
-See `open-items.md` for partitioning beyond observed load, credential encryption/key rotation, and
-disk warning thresholds. DEC-024 defines the application secret-loading contract, but does not
-choose how PLC credentials are encrypted in the database.
+See `open-items.md` for partitioning beyond observed load and disk warning thresholds. DEC-024
+defines external secret loading and DEC-031 defines the credential envelope and key rotation.
 
 ## 9. Initial benchmark
 

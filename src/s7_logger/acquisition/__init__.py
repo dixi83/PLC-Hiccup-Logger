@@ -2,6 +2,7 @@
 
 from s7_logger.acquisition.configuration import (
     CredentialProvider,
+    DatabaseCredentialProvider,
     DefaultCredentialProvider,
     PLCWorkItem,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "AcquisitionCoordinator",
     "AcquisitionState",
     "CredentialProvider",
+    "DatabaseCredentialProvider",
     "DefaultCredentialProvider",
     "PLCWorkItem",
     "PollerService",

@@ -239,7 +239,7 @@
       "properties": [
         {
           "name": "plc-hiccup-logger:scope",
-          "value": "runtime-transitive"
+          "value": "runtime-direct"
         },
         {
           "name": "plc-hiccup-logger:license-review",

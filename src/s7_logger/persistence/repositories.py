@@ -1,10 +1,16 @@
 """Typed repositories for Phase 1 configuration and session metadata."""
 
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+from builtins import list as builtins_list
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,6 +24,10 @@ from s7_logger.domain.enums import (
 )
 from s7_logger.domain.models import ConnectionStatus
 from s7_logger.persistence.models import (
+    AppSession,
+    AppUser,
+    Graph,
+    GraphSeries,
     LoggerControl,
     LogSession,
     Measurement,
@@ -26,8 +36,15 @@ from s7_logger.persistence.models import (
     Tag,
 )
 from s7_logger.persistence.session_types import LogSessionStatus
+from s7_logger.security.passwords import (
+    PasswordHashError,
+    hash_initial_password,
+    hash_password,
+    verify_password,
+)
 
 _CLASSIC_FAMILIES = frozenset({PLCFamily.S7_300, PLCFamily.S7_400})
+_HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 class PersistenceValidationError(ValueError):
@@ -145,6 +162,154 @@ class TagSpec:
             raise PersistenceValidationError("enabled must be a bool")
 
 
+@dataclass(frozen=True, slots=True)
+class GraphSeriesSpec:
+    """One validated tag assignment and color within a graph."""
+
+    tag_id: UUID
+    color: str
+    sort_order: int = 0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.tag_id, UUID):
+            raise PersistenceValidationError("tag_id must be a UUID")
+        if not isinstance(self.color, str) or _HEX_COLOR.fullmatch(self.color) is None:
+            raise PersistenceValidationError("color must use #RRGGBB format")
+        if type(self.sort_order) is not int or self.sort_order < 0:
+            raise PersistenceValidationError("sort_order must be a non-negative integer")
+
+
+@dataclass(frozen=True, slots=True)
+class GraphSpec:
+    """Validated create/update values for one graph."""
+
+    name: str
+    description: str | None = None
+    sort_order: int = 0
+    series: tuple[GraphSeriesSpec, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "name", _text(self.name, "name", 100))
+        object.__setattr__(self, "description", _optional_text(self.description, "description"))
+        if type(self.sort_order) is not int or self.sort_order < 0:
+            raise PersistenceValidationError("sort_order must be a non-negative integer")
+        tag_ids = [series.tag_id for series in self.series]
+        if len(tag_ids) != len(set(tag_ids)):
+            raise PersistenceValidationError("a graph cannot assign the same tag twice")
+
+
+class AdminRepository:
+    """Persistence and password lifecycle for the one local admin account."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def bootstrap(self) -> AppUser:
+        """Create the required initial admin account if it does not exist."""
+        user = self.get_by_username("admin")
+        if user is None:
+            user = AppUser(
+                username="admin",
+                password_hash=hash_initial_password(),
+                must_change_password=True,
+                is_active=True,
+            )
+            self._session.add(user)
+            self._flush()
+        return user
+
+    def get_by_username(self, username: str) -> AppUser | None:
+        return self._session.scalar(select(AppUser).where(AppUser.username == username))
+
+    def require_active(self, user_id: UUID) -> AppUser:
+        user = self._session.get(AppUser, user_id)
+        if user is None or not user.is_active:
+            raise PersistenceNotFoundError("Active administrator was not found")
+        return user
+
+    def authenticate(self, username: str, password: str) -> AppUser | None:
+        user = self.get_by_username(username)
+        if user is None or not user.is_active:
+            return None
+        try:
+            valid = verify_password(password, user.password_hash)
+        except PasswordHashError:
+            raise
+        return user if valid else None
+
+    def change_password(self, user_id: UUID, current_password: str, new_password: str) -> AppUser:
+        user = self.require_active(user_id)
+        if not verify_password(current_password, user.password_hash):
+            raise PersistenceValidationError("current password is incorrect")
+        user.password_hash = hash_password(new_password)
+        user.must_change_password = False
+        user.updated_at = datetime.now(UTC)
+        self._flush()
+        return user
+
+    def _flush(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            self._session.rollback()
+            raise PersistenceConflictError(
+                "Administrator account violates a database constraint"
+            ) from error
+
+
+class AppSessionRepository:
+    """Issue and validate opaque cookie sessions without persisting tokens."""
+
+    _LIFETIME = timedelta(hours=12)
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create(self, user_id: UUID) -> tuple[AppSession, str]:
+        token = secrets.token_urlsafe(32)
+        model = AppSession(
+            token_hash=self._token_hash(token),
+            user_id=user_id,
+            expires_at=datetime.now(UTC) + self._LIFETIME,
+        )
+        self._session.add(model)
+        self._flush()
+        return model, token
+
+    def user_for_token(self, token: str) -> AppUser:
+        model = self._session.get(AppSession, self._token_hash(token))
+        expires_at = model.expires_at if model is not None else None
+        if expires_at is not None and expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if model is None or expires_at is None or expires_at <= datetime.now(UTC):
+            if model is not None:
+                self._session.delete(model)
+                self._flush()
+            raise PersistenceNotFoundError("Login session was not found or has expired")
+        user = self._session.get(AppUser, model.user_id)
+        if user is None or not user.is_active:
+            raise PersistenceNotFoundError("Login session has no active administrator")
+        return user
+
+    def revoke(self, token: str) -> None:
+        self._session.execute(
+            delete(AppSession).where(AppSession.token_hash == self._token_hash(token))
+        )
+
+    @staticmethod
+    def _token_hash(token: str) -> str:
+        return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+    def _flush(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            self._session.rollback()
+            raise PersistenceConflictError(
+                "Application session violates a database constraint"
+            ) from error
+
+
 class PLCConnectionRepository:
     """CRUD operations for PLC connection configuration."""
 
@@ -226,6 +391,28 @@ class PLCConnectionRepository:
         model.status.updated_at = datetime.now(UTC)
         self._flush()
         return model.status
+
+    def set_credentials(
+        self,
+        connection_id: UUID,
+        *,
+        username: str | None,
+        encrypted_password: str | None,
+    ) -> PLCConnection:
+        model = self.require(connection_id)
+        if username is not None and (
+            not isinstance(username, str) or len(username.strip()) > 255
+        ):
+            raise PersistenceValidationError("credential username must be at most 255 characters")
+        if username and encrypted_password is None:
+            raise PersistenceValidationError("password is required with a configured username")
+        if encrypted_password is not None and not encrypted_password.strip():
+            raise PersistenceValidationError("encrypted password must not be empty")
+        model.credential_username = username.strip() if username else None
+        model.encrypted_password = encrypted_password
+        model.updated_at = datetime.now(UTC)
+        self._flush()
+        return model
 
     def delete(self, connection_id: UUID) -> None:
         self._session.delete(self.require(connection_id))
@@ -318,6 +505,71 @@ class TagRepository:
         except IntegrityError as error:
             self._session.rollback()
             raise PersistenceConflictError("Tag violates a database constraint") from error
+
+
+class GraphRepository:
+    """CRUD operations for graph definitions and their tag series."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create(self, spec: GraphSpec) -> Graph:
+        model = Graph(
+            name=spec.name,
+            description=spec.description,
+            sort_order=spec.sort_order,
+            series=self._create_series(spec.series),
+        )
+        self._session.add(model)
+        self._flush()
+        return model
+
+    def get(self, graph_id: UUID) -> Graph | None:
+        return self._session.get(Graph, graph_id)
+
+    def require(self, graph_id: UUID) -> Graph:
+        model = self.get(graph_id)
+        if model is None:
+            raise PersistenceNotFoundError(f"Graph {graph_id} was not found")
+        return model
+
+    def list(self) -> list[Graph]:
+        return list(self._session.scalars(select(Graph).order_by(Graph.sort_order, Graph.name)))
+
+    def update(self, graph_id: UUID, spec: GraphSpec) -> Graph:
+        model = self.require(graph_id)
+        model.name = spec.name
+        model.description = spec.description
+        model.sort_order = spec.sort_order
+        model.series[:] = self._create_series(spec.series)
+        model.updated_at = datetime.now(UTC)
+        self._flush()
+        return model
+
+    def delete(self, graph_id: UUID) -> None:
+        self._session.delete(self.require(graph_id))
+        self._flush()
+
+    def _create_series(self, specs: tuple[GraphSeriesSpec, ...]) -> builtins_list[GraphSeries]:
+        result: builtins_list[GraphSeries] = []
+        for spec in specs:
+            if self._session.get(Tag, spec.tag_id) is None:
+                raise PersistenceNotFoundError(f"Tag {spec.tag_id} was not found")
+            result.append(
+                GraphSeries(
+                    tag_id=spec.tag_id,
+                    color=spec.color,
+                    sort_order=spec.sort_order,
+                )
+            )
+        return result
+
+    def _flush(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            self._session.rollback()
+            raise PersistenceConflictError("Graph violates a database constraint") from error
 
 
 class LogSessionRepository:

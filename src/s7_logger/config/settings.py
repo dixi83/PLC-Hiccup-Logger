@@ -1,6 +1,8 @@
 """Validated application settings and external secret loading."""
 
 import os
+from base64 import b64decode
+from binascii import Error as Base64Error
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -76,17 +78,34 @@ class DatabaseSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class CredentialKeySettings:
+    """External key material used to protect persisted PLC credentials."""
+
+    current: SecretValue
+    previous: SecretValue | None = None
+
+    def to_safe_dict(self) -> dict[str, str | bool]:
+        """Return key rotation metadata without exposing key material."""
+        return {
+            "current": _REDACTED,
+            "previous_configured": self.previous is not None,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class ApplicationSettings:
     """Validated application settings safe to attach to application state."""
 
     environment: ApplicationEnvironment
     database: DatabaseSettings
+    credential_keys: CredentialKeySettings
 
-    def to_safe_dict(self) -> dict[str, str | dict[str, str | int]]:
+    def to_safe_dict(self) -> dict[str, str | dict[str, str | int] | dict[str, str | bool]]:
         """Return serializable settings metadata with secrets redacted."""
         return {
             "environment": self.environment.value,
             "database": self.database.to_safe_dict(),
+            "credential_keys": self.credential_keys.to_safe_dict(),
         }
 
 
@@ -159,28 +178,85 @@ def _load_database_password(environ: Mapping[str, str]) -> SecretValue:
     return SecretValue(secret)
 
 
+def _secret_source(
+    environ: Mapping[str, str],
+    value_name: str,
+    *,
+    required: bool,
+) -> str | None:
+    file_name = f"{value_name}_FILE"
+    value = environ.get(value_name)
+    file_value = environ.get(file_name)
+    if value is not None and file_value is not None:
+        raise SettingsError(f"{value_name} and {file_name} are mutually exclusive")
+    if value is None and file_value is None:
+        if required:
+            raise SettingsError(f"{value_name} or {file_name} must be set")
+        return None
+    return value if value is not None else _read_secret_file(file_name, file_value or "")
+
+
+def _load_credential_key(
+    environ: Mapping[str, str],
+    name: str,
+    *,
+    required: bool,
+) -> SecretValue | None:
+    secret = _secret_source(environ, name, required=required)
+    if secret is None:
+        return None
+    normalized = secret.strip()
+    if not normalized:
+        if not required:
+            return None
+        raise SettingsError(f"{name} must not be empty")
+    try:
+        decoded = b64decode(normalized, altchars=b"-_", validate=True)
+    except (Base64Error, ValueError) as error:
+        raise SettingsError(f"{name} must be a base64-encoded 32-byte key") from error
+    if len(decoded) != 32:
+        raise SettingsError(f"{name} must decode to exactly 32 bytes")
+    return SecretValue(normalized)
+
+
 def load_settings(environ: Mapping[str, str] | None = None) -> ApplicationSettings:
     """Load and validate settings without exposing source secret values."""
     values = os.environ if environ is None else environ
+    database = DatabaseSettings(
+        host=_text_setting(
+            values,
+            "S7_LOGGER_DATABASE_HOST",
+            default="db",
+        ),
+        port=_port_setting(values),
+        name=_text_setting(
+            values,
+            "S7_LOGGER_DATABASE_NAME",
+            default="s7_logger",
+        ),
+        username=_text_setting(
+            values,
+            "S7_LOGGER_DATABASE_USER",
+            default="s7_logger",
+        ),
+        password=_load_database_password(values),
+    )
+    current_key = _load_credential_key(
+        values,
+        "S7_LOGGER_CREDENTIAL_MASTER_KEY",
+        required=True,
+    )
+    if current_key is None:
+        raise SettingsError("S7_LOGGER_CREDENTIAL_MASTER_KEY must be configured")
     return ApplicationSettings(
         environment=_environment_setting(values),
-        database=DatabaseSettings(
-            host=_text_setting(
+        database=database,
+        credential_keys=CredentialKeySettings(
+            current=current_key,
+            previous=_load_credential_key(
                 values,
-                "S7_LOGGER_DATABASE_HOST",
-                default="db",
+                "S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS",
+                required=False,
             ),
-            port=_port_setting(values),
-            name=_text_setting(
-                values,
-                "S7_LOGGER_DATABASE_NAME",
-                default="s7_logger",
-            ),
-            username=_text_setting(
-                values,
-                "S7_LOGGER_DATABASE_USER",
-                default="s7_logger",
-            ),
-            password=_load_database_password(values),
         ),
     )

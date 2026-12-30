@@ -65,8 +65,8 @@ an untracked container-start side effect. The application image contains `alembi
 migration scripts so operators can run `alembic upgrade head` after the database is healthy.
 SQLAlchemy ORM models map the revisions without changing their schema. A typed session factory and
 repositories provide validated CRUD for PLC connections, tags, logging sessions, control state,
-and append-only measurements. Graph configuration and persisted PLC credentials are not
-implemented.
+append-only measurements, graphs, administrator sessions, and encrypted PLC credentials. The web
+API exposes only username and `has_password` metadata; decryption remains private to the poller.
 
 ## 3. Container/service layout
 
@@ -97,6 +97,10 @@ Responsibilities:
 
 It must not call PLC protocol libraries directly.
 It must consume only validated settings and safe, redacted settings metadata.
+
+The implemented configuration interface is server-delivered HTML/CSS/JavaScript calling an
+authenticated JSON API. It manages PLCs, tags, graphs, status, sessions, and global RUN/STOP.
+Realtime and historical chart rendering remains a separate implementation phase.
 
 ### 4.2 Acquisition coordinator
 

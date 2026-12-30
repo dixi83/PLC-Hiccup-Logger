@@ -17,6 +17,10 @@ services:
       S7_LOGGER_DATABASE_NAME: "${POSTGRES_DB:-s7_logger}"
       S7_LOGGER_DATABASE_USER: "${POSTGRES_USER:-s7_logger}"
       S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
+    secrets:
+      - plc_credential_master_key
     read_only: true
     restart: unless-stopped
     cap_drop:
@@ -43,6 +47,10 @@ services:
       S7_LOGGER_DATABASE_NAME: "${POSTGRES_DB:-s7_logger}"
       S7_LOGGER_DATABASE_USER: "${POSTGRES_USER:-s7_logger}"
       S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
+    secrets:
+      - plc_credential_master_key
     read_only: true
     restart: unless-stopped
     cap_drop:
@@ -95,3 +103,7 @@ networks:
 
 volumes:
   postgres_data:
+
+secrets:
+  plc_credential_master_key:
+    file: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE:?Set S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE to a host key file}"

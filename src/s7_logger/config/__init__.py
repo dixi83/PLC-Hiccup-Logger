@@ -2,6 +2,7 @@
 
 from s7_logger.config.settings import (
     ApplicationSettings,
+    CredentialKeySettings,
     DatabaseSettings,
     SecretValue,
     SettingsError,
@@ -10,6 +11,7 @@ from s7_logger.config.settings import (
 
 __all__ = [
     "ApplicationSettings",
+    "CredentialKeySettings",
     "DatabaseSettings",
     "SecretValue",
     "SettingsError",

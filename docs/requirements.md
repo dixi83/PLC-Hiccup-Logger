@@ -171,8 +171,13 @@ V1 has one local administrator account only.
 - Initial username: `admin`.
 - Initial password: `admin`.
 - Force password change on first successful login.
+- Block normal configuration API access until the initial password is changed.
+- Use opaque, expiring, HttpOnly, SameSite session cookies and mark them Secure on HTTPS.
 - Store password hashes, never plaintext passwords.
 - Do not implement user/role management in V1.
+
+Optional PLC passwords are persisted only as authenticated ciphertext using an external key.
+Password ciphertext and plaintext must not appear in API responses, logs, or browser storage.
 
 ### 4.9 Storage and retention
 

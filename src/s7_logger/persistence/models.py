@@ -90,6 +90,30 @@ class AppUser(Base):
     )
 
 
+class AppSession(Base):
+    """Opaque, expiring administrator login session."""
+
+    __tablename__ = "app_session"
+    __table_args__ = (
+        CheckConstraint(
+            "length(token_hash) = 64",
+            name="ck_app_session_token_hash_length",
+        ),
+        Index("ix_app_session_expires_at", "expires_at"),
+    )
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=_NOW_DEFAULT
+    )
+
+
 class PLCConnection(Base):
     """Manually configured PLC endpoint and polling settings."""
 
@@ -122,6 +146,10 @@ class PLCConnection(Base):
             "slot IS NULL OR slot >= 0",
             name="ck_plc_connection_slot_nonnegative",
         ),
+        CheckConstraint(
+            "encrypted_password IS NULL OR length(trim(encrypted_password)) > 0",
+            name="ck_plc_connection_password_envelope_not_empty",
+        ),
         UniqueConstraint("name", name="uq_plc_connection_name"),
     )
 
@@ -140,6 +168,8 @@ class PLCConnection(Base):
     enabled: Mapped[bool] = mapped_column(
         Boolean(), nullable=False, default=True, server_default=true()
     )
+    credential_username: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    encrypted_password: Mapped[str | None] = mapped_column(Text(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=_NOW_DEFAULT
     )
@@ -238,6 +268,69 @@ class Tag(Base):
     )
 
     plc_connection: Mapped[PLCConnection] = relationship(back_populates="tags")
+    graph_series: Mapped[list["GraphSeries"]] = relationship(
+        back_populates="tag",
+        cascade="all, delete-orphan",
+    )
+
+
+class Graph(Base):
+    """A named collection of configured tag series."""
+
+    __tablename__ = "graph"
+    __table_args__ = (
+        CheckConstraint("length(trim(name)) > 0", name="ck_graph_name_not_empty"),
+        CheckConstraint("sort_order >= 0", name="ck_graph_sort_order_nonnegative"),
+        UniqueConstraint("name", name="uq_graph_name"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer(), nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=_NOW_DEFAULT
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=_NOW_DEFAULT
+    )
+
+    series: Mapped[list["GraphSeries"]] = relationship(
+        back_populates="graph",
+        cascade="all, delete-orphan",
+    )
+
+
+class GraphSeries(Base):
+    """One tag's color and order within a graph."""
+
+    __tablename__ = "graph_series"
+    __table_args__ = (
+        CheckConstraint(
+            "color ~ '^#[0-9A-Fa-f]{6}$'",
+            name="ck_graph_series_hex_color",
+        ),
+        CheckConstraint("sort_order >= 0", name="ck_graph_series_sort_order_nonnegative"),
+        UniqueConstraint("graph_id", "tag_id", name="uq_graph_series_graph_tag"),
+        Index("ix_graph_series_tag_id", "tag_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(), primary_key=True, default=uuid4)
+    graph_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("graph.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    tag_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("tag.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    color: Mapped[str] = mapped_column(String(7), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer(), nullable=False, default=0)
+
+    graph: Mapped[Graph] = relationship(back_populates="series")
+    tag: Mapped[Tag] = relationship(back_populates="graph_series")
 
 
 class LogSession(Base):

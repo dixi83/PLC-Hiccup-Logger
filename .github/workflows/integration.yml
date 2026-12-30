@@ -1,0 +1,130 @@
+name: Integration verification
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgresql:
+    name: PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: s7_logger_test
+          POSTGRES_USER: s7_logger
+          POSTGRES_PASSWORD: integration-test-database-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U s7_logger -d s7_logger_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Install locked dependencies
+        run: uv sync --locked --dev
+      - name: Run PostgreSQL integration tests
+        env:
+          S7_LOGGER_TEST_DATABASE_URL: postgresql+pg8000://s7_logger:integration-test-database-password@127.0.0.1:5432/s7_logger_test
+        run: uv run pytest -q -m postgresql
+
+  compose:
+    name: Docker Compose installation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated test secrets
+        run: |
+          mkdir -p secrets
+          openssl rand -base64 32 > secrets/plc-credential-master-key
+          chmod 600 secrets/plc-credential-master-key
+      - name: Start database
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose up --build --detach db
+      - name: Apply migrations
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose run --rm web alembic upgrade head
+      - name: Start application services
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose up --detach web poller
+      - name: Verify health and configuration API
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              docker compose logs
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent --show-error http://127.0.0.1:8000/ \
+            | grep -q "Siemens S7 Logger"
+          curl --fail --silent --show-error \
+            -c /tmp/s7-cookie.txt \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"admin"}' \
+            http://127.0.0.1:8000/api/auth/login \
+            > /tmp/s7-login.json
+          grep -q '"must_change_password":true' /tmp/s7-login.json
+
+          curl --fail --silent --show-error \
+            -b /tmp/s7-cookie.txt -c /tmp/s7-cookie.txt \
+            -H 'Content-Type: application/json' \
+            -d '{"current_password":"admin","new_password":"compose-admin-replacement"}' \
+            http://127.0.0.1:8000/api/auth/password \
+            > /tmp/s7-password.json
+          grep -q '"changed":true' /tmp/s7-password.json
+
+          curl --fail --silent --show-error \
+            -b /tmp/s7-cookie.txt \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"CI PLC","host":"192.0.2.50","plc_family":"S7-1500","communication_driver":"S7COMMPLUS","rack":null,"slot":null,"poll_interval_ms":1000,"enabled":false,"credential_username":"logger","password":"compose-plc-password","clear_password":false}' \
+            http://127.0.0.1:8000/api/plc-connections \
+            > /tmp/s7-connection.json
+          grep -q '"has_password":true' /tmp/s7-connection.json
+          ! grep -q 'compose-plc-password' /tmp/s7-connection.json
+
+          docker compose exec -T db \
+            psql -U s7_logger -d s7_logger -tAc \
+            "SELECT encrypted_password FROM plc_connection WHERE name = 'CI PLC'" \
+            > /tmp/s7-envelope.txt
+          grep -q '^v1:' /tmp/s7-envelope.txt
+          ! grep -q 'compose-plc-password' /tmp/s7-envelope.txt
+
+          docker compose ps --all
+      - name: Show service logs on failure
+        if: failure()
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose logs
+      - name: Stop services
+        if: always()
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose down --volumes

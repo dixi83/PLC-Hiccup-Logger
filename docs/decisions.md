@@ -34,6 +34,7 @@ This document records confirmed decisions so that implementation tasks do not re
 | DEC-028 | Use one independent polling worker per PLC and a database-owned global RUN/STOP request. | Confirmed | Blocking driver calls run in a thread, overlapping polls are prohibited per PLC, disconnected PLCs use bounded backoff, and a PostgreSQL advisory lock enforces one poller owner. |
 | DEC-029 | A poller restart defaults to STOP and marks stale running sessions interrupted. | Confirmed | Before serving control requests, recovery closes open sessions, disconnects operational status, and sets the desired global state to STOP. Polling resumes only after a new RUN request. |
 | DEC-030 | A measurement-storage failure is a global logger fault. | Confirmed | Workers stop, the active session closes as ERROR, control returns to STOP, and no success-shaped fallback is emitted. |
+| DEC-031 | Persist PLC passwords with versioned AES-256-GCM envelopes and an external 32-byte master key. | Confirmed for Phase 1 | Each envelope binds the connection UUID as authenticated data and includes a non-secret key fingerprint. The current key comes from `S7_LOGGER_CREDENTIAL_MASTER_KEY` or `_FILE`; an optional previous key allows controlled rotation. The poller re-encrypts previous-key values after a successful decrypt. Missing, malformed, unknown-key, or unauthenticated data fails closed. |
 
 ## Change control
 

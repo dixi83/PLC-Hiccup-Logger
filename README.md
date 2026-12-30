@@ -58,19 +58,24 @@ uv run python -m tools.check_dependency_governance
 uv run python -m tools.check_plc_read_only
 ```
 
-The Phase 1 container foundation can be started with an operator-provided PostgreSQL password:
+The Phase 1 container foundation requires an operator-provided PostgreSQL password and a separate
+random 32-byte PLC credential master key. Generate the key as base64 in a Git-ignored file:
 
 ```bash
+mkdir -p secrets
+openssl rand -base64 32 > secrets/plc-credential-master-key
 read -rsp "PostgreSQL password: " POSTGRES_PASSWORD
 export POSTGRES_PASSWORD
 docker-compose up --build
 curl http://127.0.0.1:8000/health
 ```
 
-The password must be at least 12 characters and must not be a common default or placeholder.
-For local Compose use, copy `.env.example` to `.env` and replace its blank `POSTGRES_PASSWORD`;
-the `.env` file is ignored by Git. The application image receives the password from Compose as
-`S7_LOGGER_DATABASE_PASSWORD`.
+The database password must be at least 12 characters and must not be a common default or
+placeholder. For local Compose use, copy `.env.example` to `.env`, replace its blank
+`POSTGRES_PASSWORD`, and keep `S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE` pointed at the private key
+file. The application receives the database password as `S7_LOGGER_DATABASE_PASSWORD` and the
+credential key as the read-only Docker secret
+`/run/secrets/plc_credential_master_key`.
 
 Outside Compose, the web application can instead read a mounted regular file through
 `S7_LOGGER_DATABASE_PASSWORD_FILE`. Do not configure both sources. Startup fails for a missing,
@@ -87,14 +92,15 @@ docker-compose run --rm web alembic upgrade head
 
 Migrations use Alembic, SQLAlchemy, and the pure-Python `pg8000` PostgreSQL driver. They create
 configuration/session metadata, global control state, and append-only measurements. PLC
-credentials remain intentionally transient and are not persisted.
+revision `20261230_03` adds expiring administrator sessions, graph configuration, and encrypted PLC
+password envelopes. The latter are versioned AES-256-GCM values bound to a connection UUID.
 
-The `poller` Compose service starts in STOP mode. Request global acquisition from an operating
-shell:
+At the browser root, sign in with `admin` / `admin` and change the password immediately. The
+configuration API and interface are then available for PLC connections, tags, graphs, connection
+status, logging sessions, and global RUN/STOP. The interface never displays a stored PLC password.
 
 ```bash
-docker-compose exec poller python -m s7_logger.acquisition.control run
-docker-compose exec poller python -m s7_logger.acquisition.control stop
+open http://127.0.0.1:8000/
 ```
 
 RUN creates one global session and one independent worker per enabled PLC with tags. STOP closes
@@ -114,6 +120,7 @@ placeholders are described in `compliance/README.md`.
 The communication layer is implemented with a read-only factory, classic-S7 and synchronous
 symbolic drivers. S7-400 and S7-1500 have the practical CPU evidence recorded in
 `docs/hardware-test-results.md`; S7-300 and S7-1200 are open and software-tested. The backend now
-includes global RUN/STOP, independent polling, bounded reconnect, crash recovery, and PostgreSQL
-measurement persistence. Graphs, history UI, user management, and disk warning automation remain
-out of scope for this step.
+includes administrator authentication, the configuration API/UI, encrypted PLC credentials,
+global RUN/STOP, independent polling, bounded reconnect, crash recovery, graph metadata, and
+PostgreSQL measurement persistence. Realtime/historical chart rendering and disk warning
+automation remain out of scope for this step.

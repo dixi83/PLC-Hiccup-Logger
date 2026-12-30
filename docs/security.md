@@ -62,9 +62,10 @@ Do not implement multi-user or role management in V1.
 - Verify TLS certificate validation settings when using S7CommPlus TLS; do not disable certificate checks silently.
 - Document the impact of losing the encryption key: encrypted credentials may become unrecoverable.
 
-The current PLC adapter layer accepts credentials only as transient, redacted in-memory values.
-It does not persist PLC passwords, private keys, or certificate material. OI-016 remains the
-required encrypted-at-rest decision before any credential persistence is introduced.
+PLC passwords are persisted only as versioned AES-256-GCM envelopes. Each encryption uses a fresh
+12-byte nonce and authenticates the owning connection UUID, preventing an envelope from being
+moved to another connection without detection. The database value is shaped as
+`v1:<key-id>:<nonce-base64>:<ciphertext-and-tag-base64>`; it never contains plaintext.
 
 Application settings are loaded at startup from explicit configuration. The current database
 secret must be supplied through `S7_LOGGER_DATABASE_PASSWORD` or one mounted regular file named by
@@ -75,7 +76,16 @@ safe settings representation redact the value in `str`, `repr`, and metadata ser
 The protected value is available only through the explicit trusted-consumer accessor.
 
 This loading contract does not select a credential-at-rest encryption algorithm. That separate
-decision remains tracked as OI-016 and must be completed before PLC credentials are persisted.
+decision is recorded as DEC-031. `S7_LOGGER_CREDENTIAL_MASTER_KEY` (or its `_FILE` counterpart)
+must contain a base64-encoded random 32-byte value. Docker Compose maps a host secret file to
+`/run/secrets/plc_credential_master_key`.
+
+During key rotation, set the new key as the current secret and the old key as
+`S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS`/`_FILE`, then restart web and poller containers. The
+poller decrypts old-key data and immediately stores a current-key envelope when that connection is
+next loaded. After all configured credentials have been accessed and verified, remove the previous
+key. Missing, malformed, unknown-key, or unauthenticated data fails closed; the application never
+returns a password or uses ciphertext as a password.
 
 ## 6. Host time and NTP
 

@@ -19,7 +19,7 @@ These items do not prevent creating the project baseline. Resolve them during th
 | OI-013 | Whether a reverse proxy/HTTPS is provided by the deployment environment. | 3 | Do not expose the app publicly. |
 | OI-014 | Exact visual layout and default selected graph/window. | 3 | Keep initial design practical and consistent with stated RUN/STOP behavior. |
 | OI-015 | Final application rights-holder and final legal wording. | Before release | Replace placeholders and obtain review. |
-| OI-016 | Exact encrypted-at-rest format, key rotation, and failure behavior for persisted PLC credentials. | 1 | Resolve before implementing credential persistence. Use the DEC-024 external secret-loading contract; do not store plaintext or choose a key store implicitly. |
+| OI-016 | Exact encrypted-at-rest format, key rotation, and failure behavior for persisted PLC credentials. | 1 | Resolved by DEC-031: AES-256-GCM envelopes, Docker-provided current key, optional previous key for rotation, and fail-closed handling. |
 
 ## Do not turn open items into scope creep
 

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Siemens S7 Logger</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101820;
+      --panel: #17242e;
+      --panel-2: #20323f;
+      --text: #eef4f7;
+      --muted: #aabac4;
+      --accent: #00b8d9;
+      --good: #35c46a;
+      --danger: #f06464;
+      --warn: #f5b642;
+      --border: #35505f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.4 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    button, input, select, textarea {
+      font: inherit;
+    }
+    button, input, select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .65rem .75rem;
+      color: var(--text);
+      background: #0e1820;
+    }
+    button {
+      cursor: pointer;
+      background: var(--panel-2);
+    }
+    button.primary { background: #007f96; border-color: #00b8d9; }
+    button.danger { background: #6b2525; border-color: #ad4040; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .shell { max-width: 1200px; margin: auto; padding: 1.25rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .topbar h1 { margin: 0; font-size: 1.5rem; }
+    .topbar p, .muted { color: var(--muted); }
+    .toolbar, .tabs, .row, .actions {
+      display: flex;
+      gap: .7rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tabs { margin-bottom: 1rem; }
+    .tabs button.active { border-color: var(--accent); color: #73e8ff; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: .8rem;
+    }
+    label { display: grid; gap: .3rem; color: var(--muted); }
+    label > span { color: var(--text); }
+    textarea { resize: vertical; min-height: 75px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .65rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .status-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: .2rem .55rem;
+      background: var(--panel-2);
+      font-size: .85rem;
+    }
+    .status-pill.good { background: #194d2d; color: #8af1ad; }
+    .status-pill.bad { background: #592323; color: #ffadad; }
+    .status-pill.warn { background: #58451d; color: #ffe39e; }
+    .hidden { display: none !important; }
+    .error {
+      padding: .75rem;
+      border: 1px solid #a84343;
+      background: #4c2020;
+      border-radius: 6px;
+      margin: .75rem 0;
+    }
+    .login { max-width: 420px; margin: 12vh auto; }
+    .state {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .series-editor {
+      border: 1px dashed var(--border);
+      padding: .75rem;
+      border-radius: 8px;
+      margin-top: .75rem;
+    }
+    .series-line {
+      display: grid;
+      grid-template-columns: 1fr 90px 80px auto;
+      gap: .5rem;
+      margin-bottom: .5rem;
+    }
+    @media (max-width: 650px) {
+      .series-line { grid-template-columns: 1fr 80px; }
+      th, td { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section id="login-view" class="card login">
+      <h1>Siemens S7 Logger</h1>
+      <p class="muted">Internal read-only PLC data logger</p>
+      <form id="login-form">
+        <div class="grid">
+          <label><span>Username</span><input name="username" value="admin" autocomplete="username" required></label>
+          <label><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+        </div>
+        <p id="login-error" class="error hidden"></p>
+        <p><button class="primary" type="submit">Sign in</button></p>
+      </form>
+    </section>
+
+    <section id="password-view" class="card login hidden">
+      <h1>Change the initial password</h1>
+      <p class="muted">Normal configuration remains locked until a new administrator password is set.</p>
+      <form id="password-form">
+        <div class="grid">
+          <label><span>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+          <label><span>New password</span><input name="new_password" type="password" minlength="12" autocomplete="new-password" required></label>
+        </div>
+        <p id="password-error" class="error hidden"></p>
+        <p><button class="primary" type="submit">Change password</button></p>
+      </form>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <header class="topbar card">
+        <div>
+          <h1>Siemens S7 Logger</h1>
+          <p>Configuration &amp; operational control</p>
+        </div>
+        <div class="actions">
+          <span>Logger: <span id="global-state" class="state">STOPPED</span></span>
+          <button id="run-button" class="primary">RUN</button>
+          <button id="stop-button" class="danger">STOP</button>
+          <button id="logout-button">Sign out</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button data-tab="status" class="active">Status</button>
+        <button data-tab="connections">PLC connections</button>
+        <button data-tab="tags">Tags</button>
+        <button data-tab="graphs">Graphs</button>
+        <button data-tab="sessions">Logging sessions</button>
+      </nav>
+      <p id="app-error" class="error hidden"></p>
+
+      <section data-panel="status" class="card">
+        <h2>Connection and polling status</h2>
+        <p class="muted">RUN/STOP controls only the logger. It never controls a PLC CPU or program.</p>
+        <div id="status-content" class="table-wrap"></div>
+      </section>
+
+      <section data-panel="connections" class="card hidden">
+        <div class="topbar"><h2>PLC connections</h2><button id="new-connection">New connection</button></div>
+        <form id="connection-form" class="card hidden">
+          <input type="hidden" name="id">
+          <div class="grid">
+            <label><span>Name</span><input name="name" maxlength="100" required></label>
+            <label><span>Host</span><input name="host" maxlength="255" required></label>
+            <label><span>PLC family</span><select name="plc_family">
+              <option>S7-300</option><option>S7-400</option><option>S7-1200</option><option>S7-1500</option>
+            </select></label>
+            <label><span>Driver</span><select name="communication_driver">
+              <option>CLASSIC_S7</option><option>S7COMMPLUS</option>
+            </select></label>
+            <label><span>Rack (classic S7)</span><input name="rack" type="number" min="0" value="0"></label>
+            <label><span>Slot (classic S7)</span><input name="slot" type="number" min="0" value="2"></label>
+            <label><span>Polling interval (ms)</span><input name="poll_interval_ms" type="number" min="1" value="1000" required></label>
+            <label><span>Username (optional)</span><input name="credential_username" maxlength="255"></label>
+            <label><span>PLC password (leave empty to keep)</span><input name="password" type="password" autocomplete="new-password"></label>
+            <label><span>Enabled</span><select name="enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
+          </div>
+          <p class="muted">The driver is constrained by PLC family and credentials are never returned by the API.</p>
+          <div class="actions">
+            <button class="primary" type="submit">Save connection</button>
+            <button type="button" data-cancel="connection">Cancel</button>
+            <button id="clear-password" class="danger" type="button">Clear stored password</button>
+          </div>
+        </form>
+        <div id="connections-table" class="table-wrap"></div>
+      </section>
+
+      <section data-panel="tags" class="card hidden">
+        <div class="topbar"><h2>Tags</h2><button id="new-tag">New tag</button></div>
+        <form id="tag-form" class="card hidden">
+          <input type="hidden" name="id">
+          <div class="grid">
+            <label><span>PLC connection</span><select name="plc_connection_id" required></select></label>
+            <label><span>Name</span><input name="name" maxlength="100" required></label>
+            <label><span>Address or symbolic path</span><input name="address_or_symbolic_path" maxlength="500" required></label>
+            <label><span>Address kind</span><select name="address_kind"><option>ABSOLUTE</option><option>SYMBOLIC</option></select></label>
+            <label><span>Datatype</span><select name="data_type">
+              <option>BOOL</option><option>BYTE</option><option>WORD</option><option>INT</option>
+              <option>DWORD</option><option>DINT</option><option>REAL</option><option>LREAL</option>
+            </select></label>
+            <label><span>Enabled</span><select name="enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
+          </div>
+          <label style="margin-top:.8rem"><span>Description</span><textarea name="description" maxlength="2000"></textarea></label>
+          <div class="actions"><button class="primary">Save tag</button><button type="button" data-cancel="tag">Cancel</button></div>
+        </form>
+        <div id="tags-table" class="table-wrap"></div>
+      </section>
+
+      <section data-panel="graphs" class="card hidden">
+        <div class="topbar"><h2>Graphs</h2><button id="new-graph">New graph</button></div>
+        <form id="graph-form" class="card hidden">
+          <input type="hidden" name="id">
+          <div class="grid">
+            <label><span>Name</span><input name="name" maxlength="100" required></label>
+            <label><span>Sort order</span><input name="sort_order" type="number" min="0" value="0" required></label>
+          </div>
+          <label style="margin-top:.8rem"><span>Description</span><textarea name="description"></textarea></label>
+          <div class="series-editor">
+            <div class="topbar"><strong>Assigned tags</strong><button id="add-series" type="button">Add series</button></div>
+            <div id="series-lines"></div>
+          </div>
+          <div class="actions"><button class="primary">Save graph</button><button type="button" data-cancel="graph">Cancel</button></div>
+        </form>
+        <div id="graphs-table" class="table-wrap"></div>
+      </section>
+
+      <section data-panel="sessions" class="card hidden">
+        <h2>Logging sessions</h2>
+        <div id="sessions-table" class="table-wrap"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = { connections: [], tags: [], graphs: [], clearPassword: false };
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    })[character]);
+    const show = (selector, visible) => $(selector).classList.toggle("hidden", !visible);
+    const message = (selector, text) => {
+      const element = $(selector);
+      element.textContent = text || "";
+      element.classList.toggle("hidden", !text);
+    };
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      if (!response.ok) {
+        let detail = `Request failed (${response.status})`;
+        try {
+          const body = await response.json();
+          detail = Array.isArray(body.detail) ? body.detail.join(", ") : body.detail || detail;
+        } catch (_) {}
+        const error = new Error(detail);
+        error.status = response.status;
+        throw error;
+      }
+      return response.status === 204 ? null : response.json();
+    }
+    function formObject(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+    function showView(view) {
+      ["login", "password", "app"].forEach((name) => show(`#${name}-view`, name === view));
+    }
+    function switchTab(name) {
+      $$("[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
+      $$("[data-panel]").forEach((panel) => panel.classList.toggle("hidden", panel.dataset.panel !== name));
+    }
+    async function checkLogin() {
+      try {
+        const user = await api("/api/auth/me");
+        showView(user.must_change_password ? "password" : "app");
+        if (!user.must_change_password) await refreshAll();
+      } catch (error) {
+        showView("login");
+      }
+    }
+    async function refreshAll() {
+      try {
+        const [connections, tags, graphs, sessions, logger] = await Promise.all([
+          api("/api/plc-connections"), api("/api/tags"), api("/api/graphs"),
+          api("/api/log-sessions"), api("/api/logger/status")
+        ]);
+        state.connections = connections;
+        state.tags = tags;
+        state.graphs = graphs;
+        renderConnections();
+        renderTags();
+        renderGraphs();
+        renderSessions(sessions);
+        renderStatus(logger);
+        message("#app-error", "");
+      } catch (error) {
+        message("#app-error", error.message);
+        if (error.status === 401) showView("login");
+      }
+    }
+    function pill(value) {
+      const good = value === "CONNECTED" || value === "RUNNING";
+      const warn = value === "CONNECTING" || value === "STOPPED" || value === "DISCONNECTED";
+      return `<span class="status-pill ${good ? "good" : warn ? "warn" : "bad"}">${escapeHtml(value)}</span>`;
+    }
+    function renderStatus(logger) {
+      $("#global-state").textContent =
+        logger.desired_state === "RUNNING" && !logger.active_session
+          ? "STARTING"
+          : logger.active_session?.status || logger.desired_state;
+      $("#global-state").title = logger.active_session
+        ? `Session started ${logger.active_session.started_at}`
+        : "Desired logger state";
+      $("#run-button").disabled = logger.desired_state === "RUNNING";
+      $("#stop-button").disabled = logger.desired_state === "STOPPED";
+      const rows = logger.connections.map((item) => `<tr>
+        <td>${escapeHtml(item.name)}</td><td>${pill(item.status.state)}</td>
+        <td>${item.enabled ? "Enabled" : "Disabled"}</td>
+        <td>${item.poll_interval_ms} ms</td>
+        <td>${escapeHtml(item.status.last_successful_read || "Never")}</td>
+        <td>${escapeHtml(item.status.diagnostic_detail || item.status.diagnostic_code || "—")}</td>
+      </tr>`).join("");
+      $("#status-content").innerHTML = `<table><thead><tr><th>PLC</th><th>Connection</th><th>Configuration</th><th>Interval</th><th>Last successful read</th><th>Diagnostic</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No PLC connections configured.</td></tr>'}</tbody></table>`;
+    }
+    function renderConnections() {
+      const tableRows = state.connections.map((item) => `<tr>
+        <td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.host)}</td>
+        <td>${escapeHtml(item.plc_family)}</td><td>${escapeHtml(item.communication_driver)}</td>
+        <td>${item.poll_interval_ms} ms</td><td>${item.enabled ? "Enabled" : "Disabled"}</td>
+        <td>${item.has_password ? "Configured" : "None"}</td>
+        <td><button data-edit-connection="${item.id}">Edit</button>
+          <button class="danger" data-delete="plc-connections:${item.id}">Delete</button></td>
+      </tr>`).join("");
+      $("#connections-table").innerHTML = `<table><thead><tr><th>Name</th><th>Host</th><th>Family</th><th>Driver</th><th>Interval</th><th>State</th><th>Password</th><th>Actions</th></tr></thead><tbody>${tableRows || '<tr><td colspan="8">No connections configured.</td></tr>'}</tbody></table>`;
+      const options = state.connections.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("");
+      $('[name="plc_connection_id"]').innerHTML = options;
+    }
+    function renderTags() {
+      const rows = state.tags.map((item) => `<tr>
+        <td>${escapeHtml(item.name)}</td><td>${escapeHtml(state.connections.find((connection) => connection.id === item.plc_connection_id)?.name || item.plc_connection_id)}</td>
+        <td>${escapeHtml(item.address_or_symbolic_path)}</td><td>${item.data_type}</td><td>${item.enabled ? "Enabled" : "Disabled"}</td>
+        <td><button data-edit-tag="${item.id}">Edit</button>
+          <button class="danger" data-delete="tags:${item.id}">Delete</button></td>
+      </tr>`).join("");
+      $("#tags-table").innerHTML = `<table><thead><tr><th>Name</th><th>PLC</th><th>Address/path</th><th>Type</th><th>State</th><th>Actions</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No tags configured.</td></tr>'}</tbody></table>`;
+    }
+    function renderGraphs() {
+      const rows = state.graphs.map((item) => `<tr>
+        <td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.description || "—")}</td><td>${item.series.length}</td>
+        <td><button data-edit-graph="${item.id}">Edit</button>
+          <button class="danger" data-delete="graphs:${item.id}">Delete</button></td>
+      </tr>`).join("");
+      $("#graphs-table").innerHTML = `<table><thead><tr><th>Name</th><th>Description</th><th>Series</th><th>Actions</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No graphs configured.</td></tr>'}</tbody></table>`;
+    }
+    function renderSessions(sessions) {
+      const rows = sessions.map((item) => `<tr><td>${escapeHtml(item.started_at)}</td><td>${escapeHtml(item.ended_at || "—")}</td><td>${pill(item.status)}</td><td>${escapeHtml(item.notes || "—")}</td></tr>`).join("");
+      $("#sessions-table").innerHTML = `<table><thead><tr><th>Started (UTC)</th><th>Ended (UTC)</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No logging sessions yet.</td></tr>'}</tbody></table>`;
+    }
+    function fill(form, item) {
+      [...form.elements].forEach((field) => {
+        if (!field.name || field.type === "password") return;
+        if (field.name in item) field.value = typeof item[field.name] === "boolean" ? String(item[field.name]) : item[field.name] ?? "";
+      });
+    }
+    function addSeriesLine(series = {}) {
+      const row = document.createElement("div");
+      row.className = "series-line";
+      row.innerHTML = `<select class="series-tag">${state.tags.map((tag) => `<option value="${tag.id}" ${tag.id === series.tag_id ? "selected" : ""}>${escapeHtml(tag.name)}</option>`).join("")}</select>
+        <input class="series-color" type="color" value="${escapeHtml(series.color || "#00b8d9")}">
+        <input class="series-order" type="number" min="0" value="${Number(series.sort_order || 0)}" aria-label="Series order">
+        <button class="danger" type="button">Remove</button>`;
+      row.querySelector("button").onclick = () => row.remove();
+      $("#series-lines").append(row);
+    }
+    $("#login-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const payload = formObject(event.currentTarget);
+      try {
+        const user = await api("/api/auth/login", { method: "POST", body: JSON.stringify(payload) });
+        message("#login-error", "");
+        showView(user.must_change_password ? "password" : "app");
+        if (!user.must_change_password) await refreshAll();
+      } catch (error) { message("#login-error", error.message); }
+    };
+    $("#password-form").onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await api("/api/auth/password", { method: "POST", body: JSON.stringify(formObject(event.currentTarget)) });
+        message("#password-error", "");
+        showView("app");
+        await refreshAll();
+      } catch (error) { message("#password-error", error.message); }
+    };
+    $("#logout-button").onclick = async () => {
+      await api("/api/auth/logout", { method: "POST", body: "{}" });
+      showView("login");
+    };
+    $$("[data-tab]").forEach((button) => button.onclick = () => switchTab(button.dataset.tab));
+    $("#new-connection").onclick = () => {
+      const form = $("#connection-form");
+      form.reset();
+      form.elements.id.value = "";
+      state.clearPassword = false;
+      show("#connection-form", true);
+    };
+    $('#connection-form [name="plc_family"]').onchange = (event) => {
+      $('#connection-form [name="communication_driver"]').value =
+        event.target.value === "S7-300" || event.target.value === "S7-400"
+          ? "CLASSIC_S7"
+          : "S7COMMPLUS";
+      const classic = event.target.value === "S7-300" || event.target.value === "S7-400";
+      $('#connection-form [name="rack"]').disabled = !classic;
+      $('#connection-form [name="slot"]').disabled = !classic;
+    };
+    $("#new-tag").onclick = () => { const form = $("#tag-form"); form.reset(); form.elements.id.value = ""; show("#tag-form", true); };
+    $("#new-graph").onclick = () => { const form = $("#graph-form"); form.reset(); form.elements.id.value = ""; $("#series-lines").innerHTML = ""; show("#graph-form", true); };
+    $$("[data-cancel]").forEach((button) => button.onclick = () => show(`#${button.dataset.cancel}-form`, false));
+    $("#clear-password").onclick = () => { state.clearPassword = true; message("#app-error", "The stored PLC password will be cleared when this connection is saved."); };
+    $("#add-series").onclick = () => addSeriesLine();
+    $("#connection-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const data = formObject(event.currentTarget);
+      const id = data.id;
+      delete data.id;
+      ["rack", "slot", "poll_interval_ms"].forEach((name) => data[name] = data[name] === "" ? null : Number(data[name]));
+      data.enabled = data.enabled === "true";
+      if (!data.credential_username) data.credential_username = null;
+      if (!data.password) data.password = null;
+      data.clear_password = state.clearPassword;
+      try {
+        await api(id ? `/api/plc-connections/${id}` : "/api/plc-connections", { method: id ? "PUT" : "POST", body: JSON.stringify(data) });
+        state.clearPassword = false; show("#connection-form", false); await refreshAll();
+      } catch (error) { message("#app-error", error.message); }
+    };
+    $("#tag-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const data = formObject(event.currentTarget);
+      const id = data.id; delete data.id;
+      data.enabled = data.enabled === "true";
+      if (!data.description) data.description = null;
+      try {
+        await api(id ? `/api/tags/${id}` : "/api/tags", { method: id ? "PUT" : "POST", body: JSON.stringify(data) });
+        show("#tag-form", false); await refreshAll();
+      } catch (error) { message("#app-error", error.message); }
+    };
+    $("#graph-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const data = formObject(event.currentTarget);
+      const id = data.id; delete data.id;
+      data.sort_order = Number(data.sort_order);
+      data.description = data.description || null;
+      data.series = $$(".series-line").map((line) => ({
+        tag_id: line.querySelector(".series-tag").value,
+        color: line.querySelector(".series-color").value,
+        sort_order: Number(line.querySelector(".series-order").value)
+      }));
+      try {
+        await api(id ? `/api/graphs/${id}` : "/api/graphs", { method: id ? "PUT" : "POST", body: JSON.stringify(data) });
+        show("#graph-form", false); await refreshAll();
+      } catch (error) { message("#app-error", error.message); }
+    };
+    document.addEventListener("click", async (event) => {
+      const target = event.target.closest("button");
+      if (!target) return;
+      try {
+        if (target.dataset.editConnection) { const item = state.connections.find((value) => value.id === target.dataset.editConnection); fill($("#connection-form"), item); state.clearPassword = false; show("#connection-form", true); switchTab("connections"); }
+        if (target.dataset.editTag) { const item = state.tags.find((value) => value.id === target.dataset.editTag); fill($("#tag-form"), item); show("#tag-form", true); switchTab("tags"); }
+        if (target.dataset.editGraph) {
+          const item = state.graphs.find((value) => value.id === target.dataset.editGraph);
+          fill($("#graph-form"), item); $("#series-lines").innerHTML = ""; item.series.forEach(addSeriesLine);
+          show("#graph-form", true); switchTab("graphs");
+        }
+        if (target.dataset.delete && confirm("Delete this item?")) {
+          const [kind, id] = target.dataset.delete.split(":");
+          await api(`/api/${kind}/${id}`, { method: "DELETE" });
+          await refreshAll();
+        }
+      } catch (error) { message("#app-error", error.message); }
+    });
+    $("#run-button").onclick = () => api("/api/logger/run", { method: "POST", body: "{}" }).then(renderStatus).catch((error) => message("#app-error", error.message));
+    $("#stop-button").onclick = () => api("/api/logger/stop", { method: "POST", body: "{}" }).then(renderStatus).catch((error) => message("#app-error", error.message));
+    setInterval(() => { if (!$("#app-view").classList.contains("hidden")) refreshAll(); }, 5000);
+    checkLogin();
+  </script>
+</body>
+</html>
