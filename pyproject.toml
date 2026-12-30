@@ -26,6 +26,9 @@ package = false
 addopts = "-ra --strict-config --strict-markers"
 pythonpath = [".", "src"]
 testpaths = ["tests"]
+markers = [
+    "postgresql: requires a disposable PostgreSQL database URL",
+]
 
 [tool.ruff]
 line-length = 100

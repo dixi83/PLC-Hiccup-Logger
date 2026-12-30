@@ -6,6 +6,7 @@ from alembic import context
 from sqlalchemy import URL, engine_from_config, pool
 
 from s7_logger.config import load_settings
+from s7_logger.persistence.models import Base
 
 config = context.config
 
@@ -15,6 +16,9 @@ if config.config_file_name is not None and config.file_config.has_section("logge
 
 def database_url() -> str:
     """Build a PostgreSQL URL without reading or serializing a committed secret."""
+    configured_url = config.attributes.get("database_url")
+    if configured_url is not None:
+        return str(configured_url)
     settings = load_settings()
     password = settings.database.password.get_secret_value()
     return URL.create(
@@ -33,7 +37,7 @@ def run_migrations_offline() -> None:
         url=database_url(),
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        target_metadata=None,
+        target_metadata=Base.metadata,
         transaction_per_migration=True,
     )
 
@@ -52,7 +56,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=None)
+        context.configure(connection=connection, target_metadata=Base.metadata)
 
         with context.begin_transaction():
             context.run_migrations()
