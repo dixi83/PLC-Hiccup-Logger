@@ -5,12 +5,13 @@ completed legal approval.
 
 - `dependency-inventory.json` mirrors the exact third-party packages in `uv.lock`.
 - `licenses/` is reserved for required third-party license texts and bundled notices.
-- `sbom/` is reserved for the generated inventory format selected during Phase 1 task 22.
+- `sbom/` contains the generated CycloneDX 1.6 inventory for the exact lock.
 
 Run the governance check after a dependency or notice change:
 
 ```bash
 uv run python -m tools.check_dependency_governance
+uv run python -m tools.generate_sbom
 ```
 
 The checker currently verifies:

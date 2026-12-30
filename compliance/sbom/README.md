@@ -1,4 +1,12 @@
-# SBOM Placeholder
+# CycloneDX SBOM
 
-No release SBOM is generated yet. Phase 1 task 22 will select the SBOM format and produce the
-reviewed direct and transitive dependency inventory from the exact locked artifacts.
+`plc-hiccup-logger.cdx.json` is generated deterministically from `uv.lock` and the reviewed
+dependency inventory:
+
+```bash
+uv run python -m tools.generate_sbom
+uv run python -m tools.check_dependency_governance
+```
+
+The SBOM records exact locked versions, PyPI package URLs, sdist SHA-256 hashes, dependency scope,
+and legal-review state. It is an inventory, not final release/legal approval.

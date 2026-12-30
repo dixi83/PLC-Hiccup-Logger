@@ -6,11 +6,14 @@ The entries below are initial candidates only; they are not a declaration that t
 
 | Component | Version shipped | Author/maintainer | License | Source | License/notice location | Review status |
 |---|---|---|---|---|---|---|
-| python-snap7 | TBD | Upstream project maintainers | Verify exact release; current upstream metadata indicates MIT | https://github.com/gijzelaerr/python-snap7 | https://github.com/gijzelaerr/python-snap7/blob/master/LICENSE | Pending version selection |
-| s7commplus | TBD | Gijs Molenaar / upstream contributors | PyPI metadata indicates MIT; also preserve upstream notice for bundled LGPL-3.0-derived zlib preset dictionaries | https://github.com/gijzelaerr/s7commplus-python | https://github.com/gijzelaerr/s7commplus-python | Pending version selection and notice review |
+| python-snap7 | 3.9.1 | Gijs Molenaar / upstream contributors | MIT | https://github.com/gijzelaerr/python-snap7 | `compliance/licenses/python-snap7/LICENSE` | Exact artifact metadata and license reviewed; Python 3.11+ |
+| s7commplus | 0.11.0 | Gijs Molenaar / upstream contributors | MIT; preserve HarpoS7 MIT and LGPL-3.0-or-later-derived zlib dictionary notices | https://github.com/gijzelaerr/s7commplus-python | `compliance/licenses/s7commplus/` | Exact artifact and bundled notices reviewed; Python 3.11+ |
 | Alembic | 1.20.1 | Michael Bayer / SQLAlchemy contributors | MIT | https://github.com/sqlalchemy/alembic | https://github.com/sqlalchemy/alembic/blob/main/LICENSE | Exact PyPI metadata reviewed; artifact review pending |
 | FastAPI | 0.170.5 | FastAPI contributors | MIT | https://github.com/fastapi/fastapi | https://github.com/fastapi/fastapi/blob/master/LICENSE | Exact PyPI metadata reviewed; transitive notices pending |
 | pg8000 | 1.31.8 | pg8000 contributors | BSD-3-Clause | https://github.com/tlocke/pg8000 | https://github.com/tlocke/pg8000 | Exact PyPI metadata reviewed; artifact review pending |
+| cryptography | 51.0.1 | The Python Cryptographic Authority / contributors | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography | `compliance/licenses/cryptography/` | Exact artifact metadata and license files reviewed |
+| cffi | 2.1.1 | CFFI contributors | MIT-0 | https://github.com/python-cffi/cffi | `compliance/licenses/cffi/LICENSE` | Exact artifact metadata and license reviewed |
+| pycparser | 3.12 | Eli Bendersky / contributors | BSD-3-Clause | https://github.com/eliben/pycparser | `compliance/licenses/pycparser/LICENSE` | Exact artifact metadata and license reviewed |
 | SQLAlchemy | 2.1.10 | Michael Bayer / SQLAlchemy contributors | MIT | https://github.com/sqlalchemy/sqlalchemy | https://github.com/sqlalchemy/sqlalchemy/blob/main/LICENSE | Exact PyPI metadata reviewed; artifact review pending |
 | Uvicorn | 0.58.0 | Encode contributors | BSD-3-Clause | https://github.com/Kludex/uvicorn | https://github.com/Kludex/uvicorn/blob/main/LICENSE.md | Exact PyPI metadata reviewed |
 | PostgreSQL container | 17-trixie, digest `sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57` | PostgreSQL Global Development Group / official image maintainers | PostgreSQL License; image contents require artifact review | https://www.postgresql.org/ | https://www.postgresql.org/about/licence/ | Official image and exact digest selected; bundle review pending |
@@ -27,7 +30,7 @@ but are not runtime or release dependencies:
 | pytest | 8.4.2 | pytest contributors | MIT | https://github.com/pytest-dev/pytest | https://github.com/pytest-dev/pytest/blob/main/LICENSE | PyPI metadata reviewed |
 | Ruff | 0.17.8 | Astral and contributors | MIT | https://github.com/astral-sh/ruff | https://github.com/astral-sh/ruff/blob/main/LICENSE | PyPI metadata reviewed |
 
-The transitive development dependencies and their exact locked versions are inventoried in
+The transitive dependencies and their exact locked versions are inventoried in
 `compliance/dependency-inventory.json`. Their full license notices remain pending; the Phase 1
 baseline must not be interpreted as completed release or legal approval.
 

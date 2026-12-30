@@ -8,6 +8,8 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from tools.generate_sbom import generate as generate_sbom
+
 EXACT_REQUIREMENT = re.compile(
     r"^(?P<name>[A-Za-z0-9_.-]+)(?:\[[^\]]+\])?\s*==\s*(?P<version>[^\s;]+)(?:;.*)?$"
 )
@@ -173,6 +175,16 @@ def validate_repository(root: Path) -> list[str]:
             errors.append(
                 f"THIRD_PARTY_NOTICES.md is missing exact direct record for {name}=={version}"
             )
+
+    sbom_path = root / "compliance" / "sbom" / "plc-hiccup-logger.cdx.json"
+    try:
+        sbom = _load_inventory(sbom_path)
+    except (OSError, ValueError) as error:
+        errors.append(f"unable to load generated SBOM: {error}")
+    else:
+        expected_sbom = generate_sbom(root)
+        if sbom != expected_sbom:
+            errors.append("generated SBOM does not exactly match dependency inputs")
 
     return errors
 

@@ -71,10 +71,32 @@
       }
     },
     {
+      "name": "cffi",
+      "version": "2.1.1",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT-0",
+        "source": "https://github.com/python-cffi/cffi",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "colorama",
       "version": "0.4.6",
       "scope": "development-transitive",
       "license_review": { "status": "pending" }
+    },
+    {
+      "name": "cryptography",
+      "version": "51.0.1",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "source": "https://github.com/pyca/cryptography",
+        "artifact_review": "pending"
+      }
     },
     {
       "name": "iniconfig",
@@ -218,6 +240,17 @@
       "license_review": { "status": "pending" }
     },
     {
+      "name": "pycparser",
+      "version": "3.12",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/eliben/pycparser",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "pygments",
       "version": "2.21.1",
       "scope": "development-transitive",
@@ -235,6 +268,17 @@
       }
     },
     {
+      "name": "python-snap7",
+      "version": "3.9.1",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/gijzelaerr/python-snap7",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "scramp",
       "version": "1.5.0",
       "scope": "runtime-transitive",
@@ -242,6 +286,18 @@
         "status": "metadata-reviewed",
         "license": "MIT-0",
         "source": "https://github.com/tlocke/scramp",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "s7commplus",
+      "version": "0.11.0",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "additional_notices": "Bundled HarpoS7 MIT and zlib-dictionary LGPL-3.0-or-later notices preserved",
+        "source": "https://github.com/gijzelaerr/s7commplus-python",
         "artifact_review": "pending"
       }
     },

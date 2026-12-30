@@ -14,6 +14,7 @@ def _copy_governance_files(target: Path) -> None:
         "uv.lock",
         "THIRD_PARTY_NOTICES.md",
         "compliance/dependency-inventory.json",
+        "compliance/sbom/plc-hiccup-logger.cdx.json",
     ):
         destination = target / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +61,18 @@ def test_direct_dependency_requires_exact_notice_version(tmp_path: Path) -> None
     errors = validate_repository(tmp_path)
 
     assert any("pytest==8.4.2" in error for error in errors)
+
+
+def test_sbom_components_must_match_lock(tmp_path: Path) -> None:
+    _copy_governance_files(tmp_path)
+    sbom_path = tmp_path / "compliance" / "sbom" / "plc-hiccup-logger.cdx.json"
+    sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+    sbom["components"][0]["version"] = "0.invalid"
+    sbom_path.write_text(json.dumps(sbom), encoding="utf-8")
+
+    errors = validate_repository(tmp_path)
+
+    assert any("SBOM does not exactly match" in error for error in errors)
 
 
 @pytest.mark.parametrize("invalid_scope", ["runtime", "transitive", "", None])
