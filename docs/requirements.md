@@ -25,20 +25,22 @@ The application is intended for use on an organization's internal network and is
 
 | PLC family | V1 communication method | V1 library | Notes |
 |---|---|---|---|
-| S7-300 | Classic S7 protocol, read-only use | `python-snap7` | Absolute addressing; verify CPU/rack/slot and address format. |
-| S7-400 | Classic S7 protocol, read-only use | `python-snap7` | Absolute addressing; rack/slot may vary by hardware configuration. |
-| S7-1200 | S7CommPlus symbolic access only | `s7commplus` | PUT/GET and classic-S7 fallback are excluded. Firmware/protection-dependent. |
-| S7-1500 | S7CommPlus symbolic access only | `s7commplus` | PUT/GET and classic-S7 fallback are excluded. Firmware/protection-dependent. |
+| S7-300 | Classic S7 protocol, read-only use | `python-snap7` | Open for implementation; not physically tested. Absolute addressing; verify CPU/rack/slot and address format. |
+| S7-400 | Classic S7 protocol, read-only use | `python-snap7` | Supplemental hardware evidence exists for an exact CPU 412 configuration. Absolute addressing; rack/slot may vary. |
+| S7-1200 | S7CommPlus symbolic access only | `s7commplus` | Open for implementation; not physically tested. PUT/GET and classic-S7 fallback are excluded. |
+| S7-1500 | S7CommPlus symbolic access only | `s7commplus` | Supplemental hardware evidence exists for an exact CPU 1515F-2 PN configuration. PUT/GET and classic-S7 fallback are excluded. |
 
 For S7-300/400, the intended client path is the classic S7 protocol. This does not mean that the application adds or uses Siemens `PUT`/`GET` instructions in the PLC program.
 
 For S7-1200/1500, the application must use S7CommPlus symbolic access. If that path is unavailable, the connection must report an actionable error. It must not silently fall back to classic S7 or PUT/GET.
 
-Actual support is subject to CPU model, order number, firmware, access protection, protocol
-version, and security configuration. Phase 1 physically validates only the available Siemens
-S7-1516F. S7-1200, S7-300, and S7-400 will be checked through library documentation and software
-tests; they are not physically hardware-validated and no compatibility guarantee is made for
-untested models.
+Older or untested models may have limitations, but that does not block implementation of the
+approved protocol paths. No broad model/firmware compatibility matrix is required. Formal Phase 1
+physical acceptance remains limited to the available Siemens S7-1516F. Supplemental exact-model
+evidence is recorded separately in `hardware-test-results.md`: CPU 412 for S7-400 and
+CPU 1515F-2 PN for S7-1500. S7-300 and S7-1200 are open and not physically tested. None of this is a
+compatibility guarantee for other models, firmware, protection, rack/slot, or security
+configurations.
 
 ## 4. Functional requirements
 
@@ -67,7 +69,8 @@ Each connection contains:
 - PLC family: S7-300, S7-400, S7-1200, or S7-1500.
 - Communication method selected or constrained by PLC family.
 - Rack and slot where applicable.
-- Optional PLC username/password or other authentication settings only where supported by the selected protocol and PLC configuration.
+- Optional PLC username/password or other authentication settings only where supported by the selected protocol and PLC configuration. An empty username selects password-only authentication; a non-empty username selects username/password authentication.
+- Initial connection attempts must not require or send user-provided certificates/private keys. Request those materials only if the PLC's security configuration actually requires them; certificate configuration must not be a general connection prerequisite.
 - Polling interval, with a default of 1 second.
 - Connection and acquisition status.
 - Last successful read timestamp.
@@ -191,7 +194,7 @@ V1 has one local administrator account only.
 | NFR-005 | Do not log secrets or decrypted PLC credentials. |
 | NFR-006 | Pin tested dependencies and maintain a lock file. |
 | NFR-007 | Provide automated unit and integration tests. |
-| NFR-008 | Provide a documented S7-1516F real-PLC acceptance-test procedure; mark other families as not physically tested. |
+| NFR-008 | Provide a documented S7-1516F real-PLC acceptance-test procedure; mark formal other-family acceptance as absent and scope any ad-hoc probe to its exact configuration. |
 | NFR-009 | No data or configuration may depend on the lifetime of a container. |
 | NFR-010 | Performance must be measured at the target scale, including 100 tags at a 1-second interval. |
 
@@ -216,6 +219,6 @@ See `licensing.md` and `THIRD_PARTY_NOTICES.md`.
 ## 8. Acceptance baseline
 
 V1 is not complete until the three phase acceptance criteria in `roadmap.md` are met, including the
-single physical S7-1516F acceptance test, software-based verification for the other PLC families,
-explicit limitations for configurations that were not physically tested, and evidence that the
-application code has no PLC write path.
+single formal physical S7-1516F acceptance test, software-based verification for the other PLC
+families, explicit limitations for configurations without exact physical evidence, and evidence
+that the application code has no PLC write path.

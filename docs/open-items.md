@@ -6,8 +6,8 @@ These items do not prevent creating the project baseline. Resolve them during th
 |---|---|---|---|
 | OI-001 | Exact S7-1200 CPU/firmware details for deployments. | 1 | Required only for deployment-specific documentation; no separate physical Phase 1 test. Validate software paths and state that hardware is untested. |
 | OI-002 | Exact S7-1516F order number, firmware, and security configuration for the single hardware test. | 1 | Required for the one Phase 1 acceptance record. |
-| OI-003 | Exact S7-300/400 rack/slot and network settings for deployments. | 1 | Keep configurable and verify with software/emulator tests; no separate physical Phase 1 test. |
-| OI-004 | S7CommPlus protocol version/TLS/authentication combination for the S7-1516F and software-supported configurations. | 1 | Verify on the S7-1516F; document other combinations from upstream documentation without a physical guarantee. |
+| OI-003 | Exact S7-300/400 rack/slot and network settings for deployments. | 1 | Keep configurable and verify with software/emulator tests; no separate formal Phase 1 acceptance. Any exact CPU probe is supplemental only. |
+| OI-004 | S7CommPlus protocol version/TLS/authentication combination for the S7-1516F and software-supported configurations. | 1 | Apply DEC-026: no user certificate by default, empty username means password-only, and non-empty username means username/password. Verify exact protocol modes on the S7-1516F and document other combinations from upstream documentation without a physical guarantee. |
 | OI-005 | Exact symbolic path notation and behavior for manually entered tags. | 1 | Verify with `s7commplus` software fixtures and the available S7-1516F TIA project. |
 | OI-006 | Which absolute memory areas are included for S7-300/400 in V1 (DB only or also I/Q/M). | 1 | Start with software/emulator-validated DB addressing; expand I/Q/M only after dedicated evidence. |
 | OI-007 | Whether datatype metadata can be resolved automatically for each symbolic tag. | 1 | Manual datatype override must remain available. |

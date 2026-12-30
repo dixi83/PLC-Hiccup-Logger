@@ -90,8 +90,15 @@ CPU/firmware combinations remain physically unverified.
 
 ## 6. Authentication and connection configuration
 
-The connection model may include username/password or certificate/TLS settings only when supported and required by the selected PLC protocol configuration.
+The connection model may include username/password or certificate/TLS settings only when supported
+and required by the selected PLC protocol configuration. Authentication follows these confirmed
+rules:
 
+- Attempt the first connection without user-provided certificates or private keys.
+- Request certificate/key material only after the selected PLC and its protection configuration
+  establish that it is required. Do not make certificate configuration a general prerequisite.
+- An empty username means password-only authentication.
+- A non-empty username means username/password authentication.
 - Never claim that a password is used if the protocol path does not use it.
 - Never store plaintext credentials.
 - Do not log credentials or session keys.
@@ -99,6 +106,12 @@ The connection model may include username/password or certificate/TLS settings o
 - Do not weaken TLS certificate verification silently.
 
 Classic S7 access to S7-300/400 may not use the same authentication model. The UI must reflect actual driver capabilities rather than showing a misleading password field for every PLC.
+
+S7-300 remains open and not physically tested. S7-400 has supplemental read-only evidence for one
+CPU 412 configuration. S7-1200 remains open and not physically tested. S7-1500 has supplemental
+read-only evidence for one CPU 1515F-2 PN configuration. Older or untested models may impose
+limitations; these configuration-specific limitations must not block the approved driver paths or
+create a broad compatibility matrix.
 
 ## 7. Polling behavior
 
@@ -147,11 +160,12 @@ Required scenarios:
 PUT/GET and classic-S7 fallback are prohibited for this test. The result applies only to the exact
 S7-1516F configuration tested.
 
-S7-1200, S7-300, and S7-400 receive no separate physical Phase 1 tests. Their adapters are
-validated against the pinned libraries' primary documentation, unit tests, and emulator/integration
-tests where available. Document these families as **not physically tested** and do not guarantee
-compatibility with an untested CPU, firmware, rack/slot, address area, protection, or TLS
-configuration.
+S7-1200, S7-300, and S7-400 receive no separate formal physical Phase 1 acceptance. Their adapters
+are validated against the pinned libraries' primary documentation, unit tests, and
+emulator/integration tests where available. Any ad-hoc probe provides supplemental evidence for
+one exact configuration, as recorded in `hardware-test-results.md`, and does not expand the formal
+acceptance scope. Do not guarantee compatibility with an untested CPU, firmware, rack/slot,
+address area, protection, or TLS configuration.
 
 ## 10. Safe test procedure
 
@@ -161,4 +175,5 @@ configuration.
 - Use read-only test scenarios and known test tags.
 - Verify that the logger's code path contains no writes before connecting to hardware.
 - Capture connection/read errors and firmware details without exposing credentials.
-- Perform the physical test only on the S7-1516F.
+- Perform formal Phase 1 physical acceptance only on the S7-1516F. Keep owner-authorized interim
+  probes separate and scope their evidence to the exact configuration.

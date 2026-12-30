@@ -57,8 +57,9 @@ database and web service without storing it in the image or repository.
 The initial database migration is an explicitly invoked, versioned Alembic revision rather than
 an untracked container-start side effect. The application image contains `alembic.ini` and the
 migration scripts so operators can run `alembic upgrade head` after the database is healthy.
-The revision creates only configuration/session metadata; repositories, API persistence, graph
-configuration, credentials, and measurements are not yet implemented.
+SQLAlchemy ORM models map that revision without changing its schema, while a typed session factory
+and repositories provide validated CRUD for PLC connections, tags, and logging sessions. API
+persistence, graph configuration, credentials, and measurements are not yet implemented.
 
 ## 3. Container/service layout
 

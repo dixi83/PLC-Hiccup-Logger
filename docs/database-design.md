@@ -106,6 +106,12 @@ The initial migration also creates `plc_connection_status` as a one-to-one opera
 record with a closed connection state, UTC last-successful-read timestamp, and sanitized diagnostic
 fields. It does not store raw clients, protocol request objects, or credentials.
 
+The persistence implementation maps these metadata tables with SQLAlchemy 2.1. Repository
+boundaries provide validated CRUD for PLC connections and tags and controlled creation, lookup,
+listing, and lifecycle closure for log sessions. Historical log sessions are intentionally not
+deletable through this repository. Database uniqueness and state constraints remain authoritative
+and are translated to explicit persistence conflict errors.
+
 ### 2.7 `measurement`
 
 Initial logical fields:
@@ -181,6 +187,10 @@ session metadata. PostgreSQL constraints enforce the family/driver mapping, supp
 positive poll intervals, session time order, and at most one `RUNNING` session. The high-volume
 measurement table and graph-specific tables are intentionally outside this revision and remain
 subject to their later tasks.
+
+Alembic is connected to the ORM metadata for schema comparison. The repository layer targets the
+existing revision rather than creating a parallel schema, and its PostgreSQL integration tests
+upgrade an empty test database, execute repository round trips, and downgrade it again.
 
 ## 8. Open design decisions
 

@@ -40,9 +40,12 @@ Establish the repository, containerized Python foundation, data model, and worki
 
 - Docker Compose starts the application and database reliably on Linux.
 - Configuration survives container restart.
-- S7-300 and S7-400 classic S7 reads pass software/emulator tests where available and are
-  explicitly marked not physically tested.
+- S7-300 and S7-400 classic S7 reads pass software/emulator tests where available. S7-300 is open
+  and not physically tested. The supplemental S7-400 CPU 412 result applies only to its recorded
+  model, firmware, and configuration.
 - S7-1200 and S7-1500 use S7CommPlus symbolic access only; no PUT/GET or classic-S7 fallback exists.
+- S7-1200 is open and not physically tested. The supplemental S7-1500 CPU 1515F-2 PN result applies
+  only to its recorded model, firmware, and configuration.
 - The available S7-1516F passes symbolic connection, multiple-datatype reads, optimized-DB tag
   reads, one-second polling, reconnect, and read-only verification.
 - S7-1200 has no separate physical hardware test and is explicitly marked not physically tested.
