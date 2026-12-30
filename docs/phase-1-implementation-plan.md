@@ -105,11 +105,11 @@ clarifications must be carried into implementation and acceptance criteria.
 
 ### 3.2 Documentation inconsistency requiring completion, not a decision change
 
-`docs/database-design.md` refers to a credential-storage mechanism as an open design decision, but
-`docs/open-items.md` has no separate entry for it. Implementation must not silently choose a key
-store. Phase 1 should add a tracked decision for the secret-provider/key-loading contract before
-implementing credential persistence. The security requirement that secrets come from a mounted
-secret or environment variable remains fixed.
+The secret-provider and application-key loading contract is recorded in DEC-024: deployment
+secrets are required externally through an environment variable or mounted secret file, direct and
+file sources cannot be combined, invalid or placeholder values fail startup, and secret values
+must be redacted. The exact encrypted-at-rest mechanism and key rotation behavior for persisted PLC
+credentials remains OI-016 and must be decided before credential persistence is implemented.
 
 ### 3.3 Important phase boundary
 
@@ -466,6 +466,8 @@ and review. A later item must not start until its prerequisites and explicit own
    health endpoint, and container smoke tests.**
 5. **Add validated application settings and secret loading.** Require external configuration;
    reject committed/default production secrets and expose no secret in logs/serialization.
+   **Completed by startup-validated settings, environment/file secret loading, redacted safe
+   representations, Compose wiring, and regression tests.**
 6. **Create the domain model and closed enums.** Add typed PLC family, driver, address kind,
    datatype, quality, and result models independent of third-party libraries.
 

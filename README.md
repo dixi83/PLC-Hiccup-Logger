@@ -2,7 +2,9 @@
 
 Project documentation for an internal, read-only Siemens S7 data logger.
 
-This package contains the initial product requirements, architecture decisions, communication constraints, security requirements, licensing notes, delivery roadmap, and a Copilot prompt. It does **not** contain application source code.
+This repository contains the initial application foundation, product requirements, architecture
+decisions, communication constraints, security requirements, licensing notes, delivery roadmap,
+and a Copilot prompt.
 
 ## Product summary
 
@@ -59,11 +61,20 @@ uv run python -m tools.check_plc_read_only
 The Phase 1 container foundation can be started with an operator-provided PostgreSQL password:
 
 ```bash
-read -s POSTGRES_PASSWORD
+read -rsp "PostgreSQL password: " POSTGRES_PASSWORD
 export POSTGRES_PASSWORD
 docker-compose up --build
 curl http://127.0.0.1:8000/health
 ```
+
+The password must be at least 12 characters and must not be a common default or placeholder.
+For local Compose use, copy `.env.example` to `.env` and replace its blank `POSTGRES_PASSWORD`;
+the `.env` file is ignored by Git. The application image receives the password from Compose as
+`S7_LOGGER_DATABASE_PASSWORD`.
+
+Outside Compose, the web application can instead read a mounted regular file through
+`S7_LOGGER_DATABASE_PASSWORD_FILE`. Do not configure both sources. Startup fails for a missing,
+invalid, weak, or unreadable secret, and safe settings metadata always redacts it.
 
 The database port is not published. The PostgreSQL service is only reachable on the Compose
 backend network, while its data is stored in the `postgres_data` volume.

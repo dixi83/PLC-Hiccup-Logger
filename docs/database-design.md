@@ -172,4 +172,8 @@ Avoid indexing every measurement column. Select indexes after query profiling.
 
 ## 8. Open design decisions
 
-See `open-items.md` for the physical measurement table design, partition strategy, credentials storage mechanism, and warning thresholds. These decisions must be settled and benchmarked before Phase 2 is considered complete.
+See `open-items.md` for the physical measurement table design, partition strategy, credential
+encryption/key-rotation mechanism, and warning thresholds. DEC-024 defines the application
+secret-loading contract, but does not choose how PLC credentials are encrypted in the database.
+The remaining storage decision must be settled before credential persistence and benchmarked
+where applicable before Phase 2 is considered complete.

@@ -1,7 +1,7 @@
 # System Architecture — Siemens S7 Logger
 
 **Status:** Proposed V1 architecture  
-**Last updated:** Initial specification baseline
+**Last updated:** 2026-12-30
 
 ## 1. Goals
 
@@ -38,6 +38,14 @@ service. The web service runs a FastAPI liveness endpoint as a non-root user; th
 persistent named volume, a private backend network, and a health check. The separate `poller`
 service is intentionally not added until acquisition is in scope.
 
+The web process validates application settings during FastAPI startup. Database connection
+metadata has safe non-secret defaults, while the database password has no default and must come
+from `S7_LOGGER_DATABASE_PASSWORD` or a mounted file named by
+`S7_LOGGER_DATABASE_PASSWORD_FILE`. The two sources are mutually exclusive. Settings fail closed
+for missing, empty, short, placeholder, or malformed values, and their safe representations
+redact the secret. Docker Compose maps the same operator-provided `POSTGRES_PASSWORD` to the
+database and web service without storing it in the image or repository.
+
 ## 3. Container/service layout
 
 The suggested Docker Compose topology is:
@@ -66,6 +74,7 @@ Responsibilities:
 - Realtime updates from the poller/database.
 
 It must not call PLC protocol libraries directly.
+It must consume only validated settings and safe, redacted settings metadata.
 
 ### 4.2 Acquisition coordinator
 

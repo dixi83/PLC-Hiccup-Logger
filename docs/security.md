@@ -62,6 +62,17 @@ Do not implement multi-user or role management in V1.
 - Verify TLS certificate validation settings when using S7CommPlus TLS; do not disable certificate checks silently.
 - Document the impact of losing the encryption key: encrypted credentials may become unrecoverable.
 
+Application settings are loaded at startup from explicit configuration. The current database
+secret must be supplied through `S7_LOGGER_DATABASE_PASSWORD` or one mounted regular file named by
+`S7_LOGGER_DATABASE_PASSWORD_FILE`; these sources are mutually exclusive. There is no production
+secret default. Missing, empty, short, common-placeholder, or unreadable values stop application
+startup rather than allowing the service to start with an unsafe fallback. `SecretValue` and the
+safe settings representation redact the value in `str`, `repr`, and metadata serialization.
+The protected value is available only through the explicit trusted-consumer accessor.
+
+This loading contract does not select a credential-at-rest encryption algorithm. That separate
+decision remains tracked as OI-016 and must be completed before PLC credentials are persisted.
+
 ## 6. Host time and NTP
 
 - The Linux host is responsible for NTP.

@@ -3,7 +3,10 @@ import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import pytest
+
 from s7_logger.api.app import app
+from s7_logger.config import SettingsError
 
 
 async def _asgi_get(path: str) -> tuple[int, dict[str, str]]:
@@ -58,3 +61,18 @@ def test_health_endpoint_does_not_claim_database_readiness() -> None:
 
     assert status == 404
     assert body == {"detail": "Not Found"}
+
+
+def test_application_startup_rejects_missing_external_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("S7_LOGGER_DATABASE_PASSWORD", raising=False)
+    monkeypatch.delenv("S7_LOGGER_DATABASE_PASSWORD_FILE", raising=False)
+
+    with pytest.raises(SettingsError, match="must be set"):
+        asyncio.run(_start_app(app))
+
+
+async def _start_app(application: Any) -> None:
+    async with application.router.lifespan_context(application):
+        pass
