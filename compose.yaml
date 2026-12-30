@@ -1,4 +1,31 @@
 services:
+  poller:
+    build:
+      context: .
+    command:
+      - python
+      - -m
+      - s7_logger.acquisition.main
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    environment:
+      S7_LOGGER_DATABASE_HOST: db
+      S7_LOGGER_DATABASE_PORT: "5432"
+      S7_LOGGER_DATABASE_NAME: "${POSTGRES_DB:-s7_logger}"
+      S7_LOGGER_DATABASE_USER: "${POSTGRES_USER:-s7_logger}"
+      S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+
   web:
     build:
       context: .

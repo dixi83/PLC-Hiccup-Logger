@@ -182,6 +182,11 @@ V1 has one local administrator account only.
 - Monitor database/disk usage and warn when available space is low.
 - Define safe behavior when the database or disk is unavailable or full. Never silently report successful logging when measurements are not being persisted.
 
+The acquisition implementation records each configured tag observation, including failed reads,
+under the active session. `GOOD` rows contain a numeric value; failed qualities contain `NULL`.
+A database persistence fault ends the active acquisition as `ERROR`; it is never treated as a
+successful sample. Poller restart defaults to STOP and marks an open session `INTERRUPTED`.
+
 ## 5. Non-functional requirements
 
 | ID | Requirement |

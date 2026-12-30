@@ -13,7 +13,7 @@ These items do not prevent creating the project baseline. Resolve them during th
 | OI-007 | Whether datatype metadata can be resolved automatically for each symbolic tag. | 1 | Manual datatype override must remain available. |
 | OI-008 | Practical minimum and maximum polling interval bounds. | 1/2 | One second is the default; do not promise 250ms or 500ms without tests. |
 | OI-009 | Whether driver clients should be synchronous in dedicated workers/threads or asyncio-based. | 1 | The first implementation uses the synchronous `s7commplus` client. Poller threading/process ownership remains a later acquisition decision. |
-| OI-010 | Exact physical measurement schema, partition interval, and index strategy. | 2 | Benchmark around 100 samples/second and historical chart queries. |
+| OI-010 | Whether the initial measurement table needs time partitioning beyond the tested 100-row batches. | 2 | The append-only table and indexes are implemented and benchmarked at 100 tags/second. Reopen from measured production volume, retention, vacuum, query, and disk evidence. |
 | OI-011 | Disk warning and critical thresholds. | 2 | Use configurable percentages and/or free-space thresholds. |
 | OI-012 | Behavior when database writes fail or the filesystem becomes full. | 2 | Must raise a visible logger/storage fault; never silently lose samples. |
 | OI-013 | Whether a reverse proxy/HTTPS is provided by the deployment environment. | 3 | Do not expose the app publicly. |

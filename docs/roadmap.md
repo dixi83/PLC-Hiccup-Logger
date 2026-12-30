@@ -99,6 +99,11 @@ Build a reliable background acquisition engine with global RUN/STOP and durable 
 - Low disk space and database write failures are visible; the application does not claim successful logging when persistence fails.
 - No retention deletion or downsampling is performed automatically.
 
+The initial implementation now provides the coordinator, per-PLC workers, global persisted
+RUN/STOP control, retry, crash recovery, advisory-lock ownership, append-only measurements,
+PostgreSQL tests, and a 100-tag/one-second batch benchmark. Partition maintenance, production
+volume growth, disk warnings, and GUI history queries remain later tasks.
+
 ### Phase exit
 
 Do not proceed to final GUI acceptance until the acquisition engine and measurement storage have passed sustained-load and recovery tests.

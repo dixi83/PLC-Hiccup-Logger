@@ -47,10 +47,10 @@ reads; the synchronous `s7commplus` adapter is private to exact-catalog S7-1200/
 factory has a closed four-family mapping and no protocol fallback. Credentials are transient
 redacted values, not persistence fields.
 
-The Phase 1 container foundation currently provides the `web` service and the PostgreSQL `db`
-service. The web service runs a FastAPI liveness endpoint as a non-root user; the database has a
-persistent named volume, a private backend network, and a health check. The separate `poller`
-service is intentionally not added until acquisition is in scope.
+The container foundation provides the `web` service, the independent `poller` service, and the
+PostgreSQL `db` service. The web service runs a FastAPI liveness endpoint as a non-root user. The
+poller reads desired logger state from PostgreSQL and owns all PLC driver instances. It has no
+public port and communicates with the database over the private backend network.
 
 The web process validates application settings during FastAPI startup. Database connection
 metadata has safe non-secret defaults, while the database password has no default and must come
@@ -63,9 +63,10 @@ database and web service without storing it in the image or repository.
 The initial database migration is an explicitly invoked, versioned Alembic revision rather than
 an untracked container-start side effect. The application image contains `alembic.ini` and the
 migration scripts so operators can run `alembic upgrade head` after the database is healthy.
-SQLAlchemy ORM models map that revision without changing its schema, while a typed session factory
-and repositories provide validated CRUD for PLC connections, tags, and logging sessions. API
-persistence, graph configuration, credentials, and measurements are not yet implemented.
+SQLAlchemy ORM models map the revisions without changing their schema. A typed session factory and
+repositories provide validated CRUD for PLC connections, tags, logging sessions, control state,
+and append-only measurements. Graph configuration and persisted PLC credentials are not
+implemented.
 
 ## 3. Container/service layout
 
@@ -110,6 +111,12 @@ Responsibilities:
 - Shut down gracefully and mark interrupted sessions accurately.
 
 A PLC communication failure must not stop acquisition from other PLCs.
+
+The implementation uses one asynchronous worker per enabled connection. Each worker serializes
+that PLC's blocking driver calls in a thread, applies its configured interval, and retries failed
+connections with bounded exponential backoff. A database failure is a global storage fault: the
+coordinator cancels workers and closes the session as `ERROR`. A PostgreSQL advisory lock permits
+only one poller process to own acquisition.
 
 ### 4.3 Read-only PLC adapter interface
 

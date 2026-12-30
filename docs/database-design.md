@@ -1,6 +1,6 @@
 # Database Design — Initial Logical Model
 
-**Status:** Proposed; must be benchmarked and refined before production
+**Status:** Implemented initial metadata and append-only measurement schema
 
 ## 1. Design goals
 
@@ -116,6 +116,7 @@ and are translated to explicit persistence conflict errors.
 
 Initial logical fields:
 
+- auto-incrementing `id`
 - `observed_at` (UTC timestamp when the logger observed the returned value)
 - `tag_id`
 - `session_id`
@@ -123,7 +124,14 @@ Initial logical fields:
 - `quality` (for example `GOOD`, `BAD_READ`, `COMMUNICATION_ERROR`)
 - optional `diagnostic_code`
 
-The physical schema must be selected after a performance test. Candidate design: time-partitioned table, batched inserts, indexes that match historical graph queries, and a documented partition-creation policy.
+Revision `20261230_02` implements this as an append-only PostgreSQL table using one `DOUBLE
+PRECISION` numeric value. Indexed read paths are `(session_id, tag_id, observed_at)` and
+`(tag_id, observed_at)`; a BRIN index covers the append-ordered UTC time column. Batches are
+inserted atomically. Partitioning remains unnecessary for the tested V1 target and can be
+reconsidered from production-size evidence rather than introduced speculatively.
+
+The same revision adds `logger_control`, a one-row singleton whose only desired states are
+`RUNNING` and `STOPPED`. It is operational control, not an acquisition state or PLC command.
 
 Do not store fabricated values for failed reads. Missing samples should remain gaps and/or be represented by connection/tag quality records.
 
@@ -182,11 +190,11 @@ Avoid indexing every measurement column. Select indexes after query profiling.
 - Test migrations against a copy of representative data.
 - Document rollback limitations for large data migrations.
 
-Revision `20261230_01` creates the Phase 1 user, connection, connection-status, tag, and logging
+Revision `20261230_01` creates the user, connection, connection-status, tag, and logging
 session metadata. PostgreSQL constraints enforce the family/driver mapping, supported tag values,
 positive poll intervals, session time order, and at most one `RUNNING` session. The high-volume
-measurement table and graph-specific tables are intentionally outside this revision and remain
-subject to their later tasks.
+measurement table and logger control singleton are added by revision `20261230_02`. Graph-specific
+tables remain outside these revisions.
 
 Alembic is connected to the ORM metadata for schema comparison. The repository layer targets the
 existing revision rather than creating a parallel schema, and its PostgreSQL integration tests
@@ -194,8 +202,13 @@ upgrade an empty test database, execute repository round trips, and downgrade it
 
 ## 8. Open design decisions
 
-See `open-items.md` for the physical measurement table design, partition strategy, credential
-encryption/key-rotation mechanism, and warning thresholds. DEC-024 defines the application
-secret-loading contract, but does not choose how PLC credentials are encrypted in the database.
-The remaining storage decision must be settled before credential persistence and benchmarked
-where applicable before Phase 2 is considered complete.
+See `open-items.md` for partitioning beyond observed load, credential encryption/key rotation, and
+disk warning thresholds. DEC-024 defines the application secret-loading contract, but does not
+choose how PLC credentials are encrypted in the database.
+
+## 9. Initial benchmark
+
+The PostgreSQL integration suite inserts ten consecutive 100-row batches, matching the intended
+100-tag/one-second shape. Every batch must complete in less than one second, and all 1,000 rows must
+be present afterward. This validates the initial schema and insert path, not multi-year partition,
+vacuum, backup, or disk-capacity behavior.

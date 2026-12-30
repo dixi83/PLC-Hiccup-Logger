@@ -86,7 +86,20 @@ docker-compose run --rm web alembic upgrade head
 ```
 
 Migrations use Alembic, SQLAlchemy, and the pure-Python `pg8000` PostgreSQL driver. They create
-configuration/session metadata only; they do not add measurement storage or credentials.
+configuration/session metadata, global control state, and append-only measurements. PLC
+credentials remain intentionally transient and are not persisted.
+
+The `poller` Compose service starts in STOP mode. Request global acquisition from an operating
+shell:
+
+```bash
+docker-compose exec poller python -m s7_logger.acquisition.control run
+docker-compose exec poller python -m s7_logger.acquisition.control stop
+```
+
+RUN creates one global session and one independent worker per enabled PLC with tags. STOP closes
+the session after workers disconnect. A service restart always recovers to STOP and marks an
+unfinished session interrupted. A PostgreSQL write failure closes the logger as `ERROR`.
 
 The project uses a `src` layout. FastAPI and Uvicorn are pinned for the Phase 1 web foundation;
 the protocol-independent domain layer defines closed PLC families, drivers, datatypes, address
@@ -98,7 +111,9 @@ placeholders are described in `compliance/README.md`.
 
 ## Status
 
-The Phase 1 communication layer is implemented with read-only factory, classic-S7 and synchronous
+The communication layer is implemented with a read-only factory, classic-S7 and synchronous
 symbolic drivers. S7-400 and S7-1500 have the practical CPU evidence recorded in
-`docs/hardware-test-results.md`; S7-300 and S7-1200 are open and software-tested. No polling
-engine or measurement storage is included yet.
+`docs/hardware-test-results.md`; S7-300 and S7-1200 are open and software-tested. The backend now
+includes global RUN/STOP, independent polling, bounded reconnect, crash recovery, and PostgreSQL
+measurement persistence. Graphs, history UI, user management, and disk warning automation remain
+out of scope for this step.
