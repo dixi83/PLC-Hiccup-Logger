@@ -5,6 +5,17 @@
   "notice_file": "THIRD_PARTY_NOTICES.md",
   "packages": [
     {
+      "name": "alembic",
+      "version": "1.20.1",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/sqlalchemy/alembic",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "annotated-doc",
       "version": "0.0.7",
       "scope": "runtime-transitive",
@@ -12,6 +23,17 @@
         "status": "metadata-reviewed",
         "license": "MIT",
         "source": "https://github.com/fastapi/annotated-doc",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "asn1crypto",
+      "version": "1.5.1",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/wbond/asn1crypto",
         "artifact_review": "pending"
       }
     },
@@ -65,6 +87,28 @@
       "version": "0.17.0",
       "scope": "development-transitive",
       "license_review": { "status": "pending" }
+    },
+    {
+      "name": "mako",
+      "version": "1.4.3",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/sqlalchemy/mako",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/pallets/markupsafe",
+        "artifact_review": "pending"
+      }
     },
     {
       "name": "mypy",
@@ -145,6 +189,17 @@
       }
     },
     {
+      "name": "pg8000",
+      "version": "1.31.8",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/tlocke/pg8000",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "packaging",
       "version": "26.4",
       "scope": "development-transitive",
@@ -167,6 +222,39 @@
       "version": "2.21.1",
       "scope": "development-transitive",
       "license_review": { "status": "pending" }
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/dateutil/dateutil",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "scramp",
+      "version": "1.5.0",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT-0",
+        "source": "https://github.com/tlocke/scramp",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "sqlalchemy",
+      "version": "2.1.10",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/sqlalchemy/sqlalchemy",
+        "artifact_review": "pending"
+      }
     },
     {
       "name": "starlette",
@@ -199,6 +287,17 @@
         "status": "metadata-reviewed",
         "license": "MIT",
         "source": "https://github.com/pydantic/typing-inspection",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "Apache-2.0",
+        "source": "https://github.com/python/tzdata",
         "artifact_review": "pending"
       }
     },

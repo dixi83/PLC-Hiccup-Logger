@@ -79,6 +79,15 @@ invalid, weak, or unreadable secret, and safe settings metadata always redacts i
 The database port is not published. The PostgreSQL service is only reachable on the Compose
 backend network, while its data is stored in the `postgres_data` volume.
 
+Run the versioned Phase 1 schema migrations explicitly after PostgreSQL is healthy:
+
+```bash
+docker-compose run --rm web alembic upgrade head
+```
+
+Migrations use Alembic, SQLAlchemy, and the pure-Python `pg8000` PostgreSQL driver. They create
+configuration/session metadata only; they do not add measurement storage or credentials.
+
 The project uses a `src` layout. FastAPI and Uvicorn are pinned for the Phase 1 web foundation;
 the protocol-independent domain layer defines closed PLC families, drivers, datatypes, address
 kinds, quality states, and immutable read/status results. The PLC drivers remain unselected. The

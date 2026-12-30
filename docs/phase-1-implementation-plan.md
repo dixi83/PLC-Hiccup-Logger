@@ -477,7 +477,8 @@ and review. A later item must not start until its prerequisites and explicit own
 
 7. **Add database migrations for Phase 1 configuration metadata.** Cover users, connections, tags,
    sessions/status metadata, and the family/driver constraints. Do not implement high-volume
-   measurements yet.
+   measurements yet. **Completed by Alembic revision `20261230_01`, explicit Compose-compatible
+   migration commands, offline tests, and a real PostgreSQL upgrade/downgrade test.**
 8. **Add repositories for configuration persistence.** Keep SQL out of domain and PLC modules.
 9. **Add a minimal configuration API and authenticated development access path.** Enforce
    family/driver/address validation; do not add final GUI or user management.

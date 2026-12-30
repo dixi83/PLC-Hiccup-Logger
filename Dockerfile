@@ -22,6 +22,8 @@ RUN groupadd --system --gid 10001 s7logger \
 WORKDIR /opt/app
 
 COPY --from=builder /opt/venv /opt/venv
+COPY alembic.ini /opt/app/alembic.ini
+COPY migrations/ /opt/app/migrations/
 COPY src/ /opt/app/src/
 
 USER 10001:10001

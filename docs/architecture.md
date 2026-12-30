@@ -22,6 +22,7 @@
 | Frontend | HTML/CSS/JavaScript | English user interface |
 | Charts | Chart.js, subject to license review | Time-series charts and step rendering for BOOL |
 | Relational storage | PostgreSQL | Configuration, users, sessions, metadata |
+| Schema migrations | Alembic + SQLAlchemy Core + pg8000 | Versioned PostgreSQL metadata migrations |
 | Measurement storage | PostgreSQL partitioned measurement table initially | Benchmark before production; storage design may be refined in Phase 1/2 |
 | Realtime UI updates | WebSockets or Server-Sent Events | Use one well-documented mechanism consistently |
 | Deployment | Docker Compose | Persistent volumes and environment-based configuration |
@@ -52,6 +53,12 @@ from `S7_LOGGER_DATABASE_PASSWORD` or a mounted file named by
 for missing, empty, short, placeholder, or malformed values, and their safe representations
 redact the secret. Docker Compose maps the same operator-provided `POSTGRES_PASSWORD` to the
 database and web service without storing it in the image or repository.
+
+The initial database migration is an explicitly invoked, versioned Alembic revision rather than
+an untracked container-start side effect. The application image contains `alembic.ini` and the
+migration scripts so operators can run `alembic upgrade head` after the database is healthy.
+The revision creates only configuration/session metadata; repositories, API persistence, graph
+configuration, credentials, and measurements are not yet implemented.
 
 ## 3. Container/service layout
 

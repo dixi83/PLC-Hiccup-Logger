@@ -36,17 +36,18 @@ Suggested fields:
 - `id`
 - `name`
 - `host`
-- `plc_family` (`S7_300`, `S7_400`, `S7_1200`, `S7_1500`)
+- `plc_family` (`S7-300`, `S7-400`, `S7-1200`, `S7-1500`)
 - `communication_driver` (`CLASSIC_S7`, `S7COMMPLUS`)
 - `rack`, `slot` (nullable when not applicable)
 - `poll_interval_ms`
-- `credential_reference` or encrypted credential fields
 - `enabled`
 - `created_at`, `updated_at`
 
 Validation must enforce the approved family/driver matrix: S7-300/400 use classic S7; S7-1200/1500 use S7CommPlus only. Do not allow S7-1200/1500 to select PUT/GET/classic-S7 fallback.
 
-Do not store unencrypted passwords or private keys in the connection row.
+Do not store unencrypted passwords or private keys in the connection row. Credential references
+or encrypted fields are intentionally absent from the initial migration until OI-016 selects the
+encrypted-at-rest format and key-rotation behavior.
 
 ### 2.3 `tag`
 
@@ -100,6 +101,10 @@ Suggested fields:
 - `notes` (optional)
 
 V1 permits only one active global session.
+
+The initial migration also creates `plc_connection_status` as a one-to-one operational metadata
+record with a closed connection state, UTC last-successful-read timestamp, and sanitized diagnostic
+fields. It does not store raw clients, protocol request objects, or credentials.
 
 ### 2.7 `measurement`
 
@@ -164,11 +169,18 @@ Avoid indexing every measurement column. Select indexes after query profiling.
 
 ## 7. Schema migrations
 
-- Use a migration tool such as Alembic if SQLAlchemy is selected.
+- Alembic 1.20.1 manages versioned schema changes through SQLAlchemy and the pure-Python `pg8000`
+  PostgreSQL driver.
 - Store schema migrations in Git.
 - Never rely on manual schema edits in a running production container.
 - Test migrations against a copy of representative data.
 - Document rollback limitations for large data migrations.
+
+Revision `20261230_01` creates the Phase 1 user, connection, connection-status, tag, and logging
+session metadata. PostgreSQL constraints enforce the family/driver mapping, supported tag values,
+positive poll intervals, session time order, and at most one `RUNNING` session. The high-volume
+measurement table and graph-specific tables are intentionally outside this revision and remain
+subject to their later tasks.
 
 ## 8. Open design decisions
 
