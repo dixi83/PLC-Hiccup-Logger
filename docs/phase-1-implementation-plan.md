@@ -457,7 +457,8 @@ and review. A later item must not start until its prerequisites and explicit own
    version checks, and notices; add no runtime dependency. **Completed by the compliance
    inventory, notice placeholders, and automated governance check.**
 3. **Add the source-tree PLC write-API safety guard.** Define forbidden APIs and import-boundary
-   tests, including regression fixtures, before PLC adapters exist.
+   tests, including regression fixtures, before PLC adapters exist. **Completed by the AST-based
+   read-only source guard and its regression fixtures.**
 4. **Create the Docker Compose foundation.** Add pinned base images, FastAPI health endpoint,
    PostgreSQL health check, persistent named volume, non-root settings where practical, and internal
    database networking.

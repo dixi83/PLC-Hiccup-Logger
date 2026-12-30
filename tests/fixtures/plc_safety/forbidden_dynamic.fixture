@@ -1,0 +1,3 @@
+def bypass(client: object) -> object:
+    operation = getattr(client, "db_write")
+    return operation

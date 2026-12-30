@@ -1,0 +1,2 @@
+def write(client: object) -> None:
+    client.db_write(1, 0, b"\x00")

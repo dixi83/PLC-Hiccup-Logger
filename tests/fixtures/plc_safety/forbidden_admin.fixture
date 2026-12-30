@@ -1,0 +1,2 @@
+def stop_plc(client: object) -> None:
+    client.stop()

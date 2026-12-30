@@ -30,6 +30,12 @@ A standard S7 client connection may use a protocol endpoint that technically sup
 - Do not use logger RUN/STOP to control the PLC.
 - Validate that all workflows and tests are read-only.
 
+The repository command `uv run python -m tools.check_plc_read_only` scans Python source before PLC
+adapters or hardware tests are added. It rejects known write/control API access, dynamic attempts
+to select those APIs, and imports of `s7`, `snap7`, or `s7commplus` outside `src/s7_logger/plc/`.
+This static control is defense in depth; dependency API review and manual safety review remain
+required.
+
 For stronger protection, configure PLC security and network architecture so the logger has the minimum access permitted by the particular PLC and protocol. Do not assume all S7-300/400 installations provide the same read-only access control.
 
 ## 4. Application authentication

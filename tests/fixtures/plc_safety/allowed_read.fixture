@@ -1,0 +1,2 @@
+def read(client: object) -> object:
+    return client.read_area()

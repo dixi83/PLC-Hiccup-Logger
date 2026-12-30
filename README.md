@@ -53,6 +53,7 @@ uv run pytest
 uv run ruff check .
 uv run mypy src tests tools
 uv run python -m tools.check_dependency_governance
+uv run python -m tools.check_plc_read_only
 ```
 
 The project uses a `src` layout. Runtime dependencies and the PLC drivers have not yet been

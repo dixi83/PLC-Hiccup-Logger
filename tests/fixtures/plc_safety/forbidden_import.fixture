@@ -1,0 +1,5 @@
+from s7commplus import Client
+
+
+def connect() -> Client:
+    return Client()
