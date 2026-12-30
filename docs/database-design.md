@@ -1,0 +1,175 @@
+# Database Design — Initial Logical Model
+
+**Status:** Proposed; must be benchmarked and refined before production
+
+## 1. Design goals
+
+- Persist configuration and measurement data across container restarts.
+- Support a single global logging session at a time in V1.
+- Keep historical sessions queryable after STOP.
+- Support 1–5 PLC connections and approximately 100 tags total.
+- Support independent polling intervals per PLC.
+- Retain all measurements indefinitely while storage capacity remains available.
+- Record data quality and communication gaps explicitly.
+
+## 2. Proposed entities
+
+### 2.1 `app_user`
+
+V1 contains one admin account, but store it in a normal user table to make future extension possible.
+
+Suggested fields:
+
+- `id` (primary key)
+- `username` (unique)
+- `password_hash`
+- `must_change_password`
+- `is_active`
+- `created_at`, `updated_at` (UTC)
+
+Do not store plaintext passwords.
+
+### 2.2 `plc_connection`
+
+Suggested fields:
+
+- `id`
+- `name`
+- `host`
+- `plc_family` (`S7_300`, `S7_400`, `S7_1200`, `S7_1500`)
+- `communication_driver` (`CLASSIC_S7`, `S7COMMPLUS`)
+- `rack`, `slot` (nullable when not applicable)
+- `poll_interval_ms`
+- `credential_reference` or encrypted credential fields
+- `enabled`
+- `created_at`, `updated_at`
+
+Validation must enforce the approved family/driver matrix: S7-300/400 use classic S7; S7-1200/1500 use S7CommPlus only. Do not allow S7-1200/1500 to select PUT/GET/classic-S7 fallback.
+
+Do not store unencrypted passwords or private keys in the connection row.
+
+### 2.3 `tag`
+
+Suggested fields:
+
+- `id`
+- `plc_connection_id` (foreign key)
+- `name`
+- `address_or_symbolic_path`
+- `address_kind` (`ABSOLUTE`, `SYMBOLIC`)
+- `data_type`
+- `description` (nullable)
+- `enabled`
+- `created_at`, `updated_at`
+
+Ensure the address kind is compatible with the PLC's configured driver.
+
+### 2.4 `graph`
+
+Suggested fields:
+
+- `id`
+- `name`
+- `description` (nullable)
+- `sort_order`
+- `created_at`, `updated_at`
+
+### 2.5 `graph_series`
+
+Join table assigning tags to graphs.
+
+Suggested fields:
+
+- `id`
+- `graph_id`
+- `tag_id`
+- `color`
+- `sort_order`
+
+The series color belongs to the graph/tag relationship because one tag may use a different color in different graphs.
+
+### 2.6 `log_session`
+
+Suggested fields:
+
+- `id`
+- `started_at` (UTC)
+- `ended_at` (UTC, nullable while active)
+- `status` (`RUNNING`, `STOPPED`, `INTERRUPTED`, `ERROR`)
+- `started_by` (nullable in V1 if session ownership is not exposed)
+- `notes` (optional)
+
+V1 permits only one active global session.
+
+### 2.7 `measurement`
+
+Initial logical fields:
+
+- `observed_at` (UTC timestamp when the logger observed the returned value)
+- `tag_id`
+- `session_id`
+- `value_numeric` (for initial numeric and boolean types; BOOL normalized to 0/1)
+- `quality` (for example `GOOD`, `BAD_READ`, `COMMUNICATION_ERROR`)
+- optional `diagnostic_code`
+
+The physical schema must be selected after a performance test. Candidate design: time-partitioned table, batched inserts, indexes that match historical graph queries, and a documented partition-creation policy.
+
+Do not store fabricated values for failed reads. Missing samples should remain gaps and/or be represented by connection/tag quality records.
+
+## 3. Acquisition timestamp semantics
+
+The PLC source values may not contain a trustworthy timestamp. Unless a PLC-specific timestamp tag is explicitly configured later, `observed_at` means the time the logger received/accepted the read response, not the exact moment the PLC process variable changed.
+
+Use:
+
+- UTC wall-clock timestamp for persisted observations;
+- monotonic clock for measuring elapsed polling intervals and timeouts;
+- an optional poll-cycle identifier or batch timestamp so values read in one cycle can be correlated.
+
+## 4. Volume estimate
+
+At 100 tags sampled once per second:
+
+| Period | Approximate sample rows |
+|---|---:|
+| Per second | 100 |
+| Per minute | 6,000 |
+| Per hour | 360,000 |
+| Per day | 8,640,000 |
+| Per 365-day year | 3,153,600,000 |
+
+This estimate excludes indexes, row overhead, WAL, backups, and metadata. Actual disk use must be benchmarked. Do not promise unlimited storage independent of hardware capacity.
+
+## 5. Storage rules
+
+- Use persistent Docker volumes.
+- No automatic retention deletion.
+- No automatic downsampling in V1.
+- No silent overwriting of old samples.
+- Warn when available disk space crosses configurable warning/critical thresholds.
+- Define behavior when writes fail or storage reaches capacity; the UI must show that logging is not being persisted.
+- Test restart and recovery behavior.
+- Evaluate time-based partitioning and batch insert performance.
+- Use a measured design, not an assumption that a default PostgreSQL table can handle billions of rows without tuning.
+
+## 6. Query patterns to optimize
+
+- Recent samples for selected tags over the RUN display window.
+- Historical samples for selected graph series over a session and selected time range.
+- Complete session start/end and status.
+- Connection state and last successful poll.
+- Tag metadata and graph configuration.
+
+Avoid indexing every measurement column. Select indexes after query profiling.
+
+## 7. Schema migrations
+
+- Use a migration tool such as Alembic if SQLAlchemy is selected.
+- Store schema migrations in Git.
+- Never rely on manual schema edits in a running production container.
+- Test migrations against a copy of representative data.
+- Document rollback limitations for large data migrations.
+
+## 8. Open design decisions
+
+See `open-items.md` for the physical measurement table design, partition strategy, credentials storage mechanism, and warning thresholds. These decisions must be settled and benchmarked before Phase 2 is considered complete.

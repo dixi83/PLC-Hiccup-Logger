@@ -1,0 +1,86 @@
+# Security Requirements — Siemens S7 Logger
+
+## 1. Security objectives
+
+- Keep the application restricted to the intended internal network.
+- Protect the admin account and PLC credentials.
+- Prevent the logger application from intentionally issuing PLC writes.
+- Avoid leaking credentials through logs, API responses, browser storage, or backups.
+- Make acquisition and storage failures visible.
+
+## 2. Network deployment
+
+- Do not expose the application directly to the public internet.
+- Do not configure internet port-forwarding for the web UI.
+- Restrict access to the intended internal subnet/VLAN using the host firewall and network infrastructure.
+- Place the logger in an appropriate OT/industrial network zone and apply the organization's OT security policy.
+- Restrict outbound access. Internet access is not required for normal logging; it may be used for host NTP or controlled software updates.
+- Restrict PLC connectivity to the required PLC IP addresses and ports.
+- Use network segmentation and access-control rules between the logger and PLC network.
+
+A standard S7 client connection may use a protocol endpoint that technically supports both reads and writes. Network allowlisting alone does not distinguish a read from a write. The application's read-only adapter is therefore a software safety control, not a complete protocol-level authorization boundary.
+
+## 3. PLC read-only policy
+
+- No PLC write or control operation may exist in the product feature set.
+- Keep raw driver clients private to adapter modules.
+- Expose only read-oriented adapter methods.
+- Add automated checks that detect accidental write API use.
+- Do not include write examples in application code or operator documentation.
+- Do not use logger RUN/STOP to control the PLC.
+- Validate that all workflows and tests are read-only.
+
+For stronger protection, configure PLC security and network architecture so the logger has the minimum access permitted by the particular PLC and protocol. Do not assume all S7-300/400 installations provide the same read-only access control.
+
+## 4. Application authentication
+
+V1 uses one local admin account.
+
+- Initial login: username `admin`, password `admin`.
+- Force a password change on first login before normal application use.
+- Hash passwords using a modern password-hashing scheme (Argon2id preferred; use a maintained implementation).
+- Use secure session cookies: HttpOnly, SameSite, and Secure when HTTPS is enabled.
+- Implement login rate limiting or a temporary lockout policy.
+- Avoid revealing whether a username exists in authentication error messages.
+- Provide logout and session expiry.
+
+Do not implement multi-user or role management in V1.
+
+## 5. PLC credentials and secrets
+
+- Store PLC credentials only where the actual selected protocol and PLC configuration require them.
+- Encrypt stored credentials at rest using an application secret/key provided outside the database (environment variable or mounted secret).
+- Do not commit keys or `.env` files.
+- Do not store plaintext passwords in configuration JSON, logs, database backups, error traces, or browser storage.
+- Never include passwords/session keys in API responses.
+- Verify TLS certificate validation settings when using S7CommPlus TLS; do not disable certificate checks silently.
+- Document the impact of losing the encryption key: encrypted credentials may become unrecoverable.
+
+## 6. Host time and NTP
+
+- The Linux host is responsible for NTP.
+- The application reads the host clock and must not attempt to modify it.
+- No public internet connection is required to keep logging running.
+- If host time synchronization status is displayed, distinguish unavailable status from a known unsynchronized state.
+
+## 7. Docker and secrets
+
+- Use non-root containers where practical.
+- Pin image tags; avoid `latest` in production deployment.
+- Mount persistent database storage explicitly.
+- Mount secrets read-only.
+- Do not bake credentials into Docker images.
+- Expose only the required web port.
+- Keep database ports internal to the Compose network unless there is a documented operational need.
+- Include health checks and restart policies, but do not let an automatic restart hide a persistent fault.
+
+## 8. Logging and auditability
+
+- Use structured application logs.
+- Record connection failures, recovery, session start/stop, configuration changes, and storage faults.
+- Do not log passwords, API session identifiers, decrypted secrets, or private key material.
+- Record enough context to troubleshoot protocol failures: PLC identifier, driver, CPU/firmware information when known, operation type (read), and safe error code/message.
+
+## 9. Backup and restore
+
+User-facing backup/export is out of V1 scope. Nevertheless, deployment documentation must explain that the database volume and secret key need an operator-managed backup strategy. A database backup without the credential-encryption key may not restore PLC connectivity.

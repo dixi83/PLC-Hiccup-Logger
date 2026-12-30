@@ -1,0 +1,49 @@
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+/private/
+/secrets/
+/credentials/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+# Local databases and runtime data
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.log
+*.log.*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Tooling and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+docker-compose.override.yml
