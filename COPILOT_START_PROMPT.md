@@ -34,10 +34,10 @@ Perform a documentation and implementation-readiness review for **Phase 1 only**
 1. Summarize the system requirements and confirmed architectural decisions.
 2. Check for contradictions, missing definitions, and requirements that are not testable.
 3. Verify current upstream documentation for the proposed PLC libraries and identify their exact supported capabilities and known limitations. Prefer primary project documentation and package metadata. Do not infer firmware support from a PLC family name.
-4. Limit physical Phase 1 validation to the available Siemens S7-1516F. Identify the exact details needed for that test; for S7-1200, S7-300, and S7-400, specify software tests and explicitly retain the "not physically tested" limitation.
+4. Use the confirmed family matrix: S7-400 tested on CPU 412 and S7-1500 tested on CPU 1515F-2 PN; S7-300 and S7-1200 remain intended but not separately hardware-tested. Preserve exact configuration evidence without a broad compatibility matrix.
 5. Propose a Phase 1 repository structure and explain the responsibility of each module.
 6. Propose the narrow read-only PLC adapter contract. It must not expose write methods or raw library clients outside the adapter.
-7. Propose unit, emulator/integration, static safety, and the single S7-1516F physical acceptance test. Do not require separate physical tests for S7-1200, S7-300, or S7-400.
+7. Propose unit, mocked/software integration and static safety tests. Do not require a new hardware test while implementing a communication task.
 8. Identify dependency and licensing checks required before pinning versions.
 9. Update documentation only where a clear correction or clarification is needed. Do not silently change confirmed decisions. Explain every proposed change.
 10. Produce a sequenced Phase 1 implementation task list, with one small Copilot task per module or deliverable.
@@ -52,7 +52,7 @@ Create or update `docs/phase-1-implementation-plan.md` with:
 - Proposed repository/module structure.
 - Adapter interface proposal.
 - Dependency/version/licensing review.
-- Test strategy and the single S7-1516F acceptance-record template.
+- Test strategy and practical family hardware-evidence matrix.
 - Ordered implementation tasks.
 - Definition of Done for Phase 1.
 - Unresolved questions requiring the project owner's decision.

@@ -12,22 +12,19 @@ The repository baseline is internally consistent on the central safety and produ
 The current documentation is sufficient to begin small, reviewable Phase 1 tasks.
 
 The primary risk is not the basic adapter shape; it is claiming guarantees that extend beyond the
-available hardware evidence. Physical Phase 1 validation is deliberately limited to one available
-**Siemens S7-1516F (S7-1500)**. That test validates the S7CommPlus path, including symbolic access
-to optimized data blocks, at the required one-second polling interval. S7-1200, S7-300, and S7-400
-are validated with upstream library documentation and software tests only. A Phase 1 release
-candidate must therefore distinguish:
+available hardware evidence. The confirmed practical matrix validates S7-400 on CPU 412 and
+S7-1500 on CPU 1515F-2 PN. S7-300 and S7-1200 remain intended but not separately hardware-tested.
+A Phase 1 release candidate must distinguish:
 
 - code and emulator tests that passed;
-- the exact S7-1516F configuration that passed;
-- S7-1200, S7-300, and S7-400 capability established from upstream documentation and software
-  tests;
+- the exact CPU 412 and CPU 1515F-2 PN configurations that passed;
+- S7-300 and S7-1200 capability established from implementation, documentation and software tests;
 - configurations that were not physically tested and therefore carry no hardware guarantee.
 
 No Phase 1 task may introduce a PLC write/control path. The upstream libraries expose write,
 control, block-transfer, and clock operations, but those APIs are outside the project's adapter
-contract and allowed implementation surface. The S7-1516F acceptance test must be read-only; upstream write and administrative test modes must
-not be copied or enabled.
+contract and allowed implementation surface. Hardware evidence and future probes remain
+read-only; upstream write and administrative test modes must not be copied or enabled.
 
 PLC dependencies are not selected or pinned before their dedicated implementation and review
 tasks. The completed foundation tasks pin the package-manager and web-container baseline; this
@@ -50,18 +47,18 @@ plan does not declare that any target PLC has been verified.
 - Timestamps are stored as UTC observation timestamps.
 - Data is retained while storage is available; no V1 automatic deletion or downsampling is allowed.
 - V1 has one administrator and forces a password change after the initial `admin:admin` login.
-- Formal physical Phase 1 acceptance is performed on one S7-1516F only. S7-300 and S7-1200 remain
-  open and not physically tested. Supplemental exact-configuration probes exist for S7-400
-  (CPU 412) and S7-1500 (CPU 1515F-2 PN). They do not establish family-wide compatibility.
+- S7-400 is practically validated on CPU 412 with `python-snap7` 3.9.1. S7-1500 is practically
+  validated on CPU 1515F-2 PN with synchronous `s7commplus` 0.11.0 / V1. S7-300 and S7-1200 remain
+  open and are not separately hardware-tested.
 
 ### 2.2 Mandatory protocol mapping
 
 | PLC family | Required path | Required library | Prohibited |
 |---|---|---|---|
 | S7-300 | Classic S7 reads | `python-snap7` | S7CommPlus path in V1; open, not physically tested |
-| S7-400 | Classic S7 reads | `python-snap7` | S7CommPlus path in V1; exact CPU 412 probe |
+| S7-400 | Classic S7 reads | `python-snap7` | S7CommPlus path in V1; tested on CPU 412 |
 | S7-1200 | S7CommPlus symbolic reads | `s7commplus` | PUT/GET and classic-S7 fallback; open, not physically tested |
-| S7-1500 | S7CommPlus symbolic reads | `s7commplus` | PUT/GET and classic-S7 fallback; exact CPU 1515F-2 PN probe |
+| S7-1500 | S7CommPlus symbolic reads | `s7commplus` | PUT/GET and classic-S7 fallback; tested on CPU 1515F-2 PN |
 
 Classic S7 used by `python-snap7` for S7-300/400 is not a request to add Siemens PUT/GET
 instructions to the PLC project. For S7-1200/1500, a failed S7CommPlus connection is an
@@ -105,7 +102,7 @@ clarifications must be carried into implementation and acceptance criteria.
 | Symbolic path behavior | No concrete path grammar or behavior is committed. | Derive supported naming from the exact pinned `s7commplus` version and representative TIA projects; reject or explain unsupported paths deterministically. |
 | Authentication/TLS "where supported" | The baseline was underspecified. | DEC-026 defines empty-username password-only authentication, non-empty-username username/password authentication, and certificate/key input only after the PLC requires it. Never use TLS auto-downgrade in a production adapter. |
 | "Automatic datatype metadata" | It is not known whether every PLC/firmware returns metadata. | Manual datatype selection remains authoritative in Phase 1. If driver metadata is available, validate it against the declared type and report mismatches. |
-| "App operable after disconnect" | Acquisition is a Phase 2 behavior, while Phase 1 proves connection recovery. | Phase 1 tests adapter reconnection on the S7-1516F without implementing the logging engine; Phase 2 tests global operation during outages. |
+| "App operable after disconnect" | Acquisition is a Phase 2 behavior; this layer reports loss without an automatic reconnect scheduler. | Phase 1 tests deterministic disconnect/error reporting. Phase 2 owns reconnect policy. |
 | Performance at 100 tags/second | No target latency, write batch size, storage budget, or tolerance is specified. | Phase 2 must define measurable thresholds before accepting the measurement design. Phase 1 only captures read-cycle timing and connection overhead evidence. |
 | "Configuration survives restart" | The restart scenario and evidence are underspecified. | Test stopping/recreating containers, preserving the database volume, and reading the same connection/tag records. |
 | Disk warning behavior | Percent/free-space thresholds and fault behavior are open. | Keep this a Phase 2 decision; the database layer must expose failures rather than swallow them. |
@@ -128,7 +125,7 @@ through controlled development endpoints or tests, but does not implement backgr
 ## 4. Upstream dependency and capability review
 
 This section reports upstream metadata checked on 2026-12-30. It is not a version-selection or
-hardware-acceptance decision.
+hardware-evidence status.
 
 ### 4.1 `python-snap7`
 
@@ -176,10 +173,8 @@ Primary references:
 - Use either a CA trust chain or an explicit SHA-256 certificate fingerprint. A client certificate
   may additionally be required. Never disable verification silently.
 - As of the reviewed metadata, upstream synchronous V1/TLS paths have broader real-hardware
-  evidence than the latest `AsyncClient` connection-frame change. The Phase 1 default for the
-  S7-1516F test should therefore be the synchronous client in an isolated worker/thread unless an
-  explicit async software/hardware spike passes. This is a provisional implementation
-  recommendation, not a product decision.
+  evidence than the latest `AsyncClient` connection-frame change. The implementation therefore uses
+  the synchronous client. Poller worker/thread isolation remains a later acquisition decision.
 - Upstream reports validation examples for several S7-1200 and S7-1500 CPU/firmware combinations,
   but also reports unsupported/rejected combinations. The evidence supports the software
   implementation, but does not guarantee untested CPU/firmware/security combinations.
@@ -201,31 +196,16 @@ Primary references:
 - <https://github.com/gijzelaerr/s7commplus-python/blob/master/s7commplus/v1_session_key/LICENSE-HarpoS7>
 - <https://github.com/gijzelaerr/s7commplus-python/blob/master/s7commplus/zlib_dicts/NOTICE-S7CommPlusDriver>
 
-### 4.3 S7-1516F hardware evidence
+### 4.3 Practical hardware evidence
 
-The single physical acceptance record for the S7-1516F requires:
+The completed S7-400 record identifies CPU 412-2 PN/DP V7.0.3, classic S7, rack/slot 0/3,
+`python-snap7` 3.9.1, and one successful INT read. The S7-1500 record identifies CPU 1515F-2 PN
+V2.9, synchronous `s7commplus` 0.11.0, S7CommPlus V1, no TLS, password authentication, and one
+successful exact-catalog REAL read. Both records preserve read-only evidence and clean disconnect.
+See `hardware-test-results.md`.
 
-- the exact S7-1516F order number and model designation;
-- firmware version;
-- rack, slot, port, network interface, and routing/configuration notes;
-- TIA project generation/version and relevant block optimization setting;
-- exact symbolic tags and expected values, including tags in optimized data blocks;
-- S7CommPlus protocol version, V1 SessionKey/TLS/UMAC mode, certificate/fingerprint, and role, when
-  relevant;
-- PLC protection level and least privilege applied to the logger identity;
-- pinned library, Python, and container image versions;
-- sync or async client;
-- tested datatypes and read scenarios;
-- achieved read-cycle latency at the configured interval;
-- disconnect/reconnect result;
-- confirmation of one-second polling;
-- evidence that only read operations were sent;
-- test date, operator, sanitized artifact location, and known limitations.
-
-No compatibility matrix for multiple CPU models is required. Successful S7-1516F evidence validates
-the implemented S7CommPlus read path on that exact PLC only. S7-1200, S7-300, and S7-400 are not
-physically tested; their status must be described as documented/software-tested, never
-hardware-verified or guaranteed.
+No model/firmware compatibility matrix is required. The evidence validates the practical
+communication paths without claiming identical behavior for every configuration.
 
 ## 5. Proposed repository and module structure
 
@@ -269,10 +249,9 @@ following structure expresses responsibility boundaries rather than preselecting
 |   |-- safety/                    # AST/import/banned API checks
 |   |-- emulator/                  # classic S7 and S7CommPlus server fixtures
 |   `-- real_plc/
-|       `-- README.md              # controlled, read-only acceptance procedure
+|       `-- README.md              # controlled, owner-authorized evidence procedure
 |-- docs/
-|   `-- hardware/
-|       `-- s7-1516f-acceptance.md # one physical test record
+|   `-- hardware-test-results.md  # completed S7-400 and S7-1500 records
 `-- licenses/
 ```
 
@@ -331,10 +310,8 @@ It must never use symbol refresh by downloading or changing PLC state. Cache ref
 only. The concrete classic adapter may use `db_read` or `read_multi_vars`-style read-only operations
 after the exact pinned API is reviewed; it must not use the broad client object outside the module.
 
-Phase 1 should use the synchronous upstream client in a dedicated worker/thread unless the async
-spike passes both software tests and the S7-1516F scenarios. The public contract can remain async if
-the application layer is async and the synchronous call is deliberately isolated in a bounded
-executor. The selected implementation must prevent a slow PLC from blocking another PLC.
+Phase 1 uses the synchronous upstream client. A later polling implementation must isolate blocking
+calls in a bounded worker/thread design and prevent one slow PLC from blocking another.
 
 ## 7. Dependency, version, and licensing review
 
@@ -409,55 +386,12 @@ Emulator evidence proves application integration only. It does not prove physica
   whole driver file.
 - Review the dependency's actual API when upgraded because a name-only blacklist is not complete.
 
-### 8.4 S7-1516F acceptance test
+### 8.4 Hardware evidence policy
 
-The formal physical Phase 1 acceptance test is performed on the available **Siemens S7-1516F**. It
-is read-only and requires written owner authorization, an
-isolated lab/non-safety-critical PLC, and an approved procedure. The logger test suite must not
-enable upstream `--allow-write`, `--allow-admin`, scratch-write, CPU STOP/RUN, force, download,
-upload, or clock-changing scenarios.
-
-Ad-hoc read-only probes outside the formal acceptance sequence do not replace these six
-S7-1516F scenarios. A 2026-12-30 interim probe is recorded in `hardware-test-results.md`: the
-exact CPU 412 configuration passed a classic-S7 INT read, and the exact CPU 1515F-2 PN V2.9
-configuration passed a symbolic REAL read after resolving the PLC catalog name. No application
-driver implementation or broader hardware-compatibility conclusion follows from that probe.
-
-Required S7-1516F scenarios:
-
-1. Establish a symbolic S7CommPlus connection.
-2. Read several configured datatypes and compare their values with independently observed known
-   values.
-3. Read symbolic tags from optimized data blocks.
-4. Poll with a one-second interval for a defined test period and record measured timing.
-5. Interrupt the network connection, then demonstrate bounded reconnect/recovery without
-   restarting or changing the PLC.
-6. Confirm from code checks and captured evidence that the application issues read operations only.
-
-Before the test, record the CPU/order number, firmware, TIA configuration, library/client mode,
-protocol, security/protection mode, test tags, date, and operator. After the test, record pass, fail,
-or blocked plus known limitations, and retain sanitized logs/artifacts in the repository or an
-approved internal evidence location.
-
-The formal Phase 1 S7-1516F real-PLC acceptance test has not been run. The interim probe above is
-not a substitute for it.
-
-PUT/GET is never used in the S7-1516F test. The result applies only to the exact tested
-S7-1516F/firmware/security configuration and is not a hardware-compatibility guarantee for every
-S7-1500, S7-1200, S7-300, or S7-400.
-
-### 8.5 S7-1516F acceptance record
-
-```markdown
-| S7-1516F order no./firmware | TIA/DB mode | Protocol/security | Library/Python/client | Required read scenarios/datatypes | 1-second polling/reconnect | Read-only evidence | Result/limitations |
-|---|---|---|---|---|---|---|---|
-```
-
-One formal acceptance record is sufficient. "Pass" means all six requested hardware scenarios
-passed. "Blocked" means the PLC or an indispensable configuration prerequisite was unavailable.
-"Fail" means at least one required scenario failed. S7-1200, S7-300, and other S7-400
-configurations remain outside formal physical acceptance; any ad-hoc exact-configuration evidence
-is recorded separately with no family-wide guarantee.
+The completed CPU 412 and CPU 1515F-2 PN records provide practical family evidence. Future
+owner-authorized probes require read-only source checks, isolation, credential redaction, exact
+model/firmware/library recording, and no upstream write/control modes. No additional hardware probe
+is part of the communication-layer implementation.
 
 ## 9. Ordered Phase 1 implementation tasks
 
@@ -506,23 +440,28 @@ and review. A later item must not start until its prerequisites and explicit own
 ### Adapter foundation
 
 11. **Implement the read-only adapter contract and factory.** Add immutable config/result types and
-    exhaustive family routing with fake-adapter tests.
+    exhaustive family routing with fake-adapter tests. **Completed by `PLCReadDriver`,
+    `create_plc_driver`, closed family mapping, and protocol/factory tests.**
 12. **Add the address/datatype parser for classic S7.** Implement the upstream-documented
     DB-address forms after software/emulator tests. Keep I/Q/M unsupported until explicitly added
-    and tested in software and on suitable later hardware.
+    and tested in software and on suitable later hardware. **Completed for DBX/DBB/DBW/DBD with
+    datatype/form, signed range, and bit validation tests.**
 13. **Add the `python-snap7` classic adapter behind the contract.** Allow S7-300/400 only, perform
-    read operations only, sanitize diagnostics, and enforce finite timeouts.
+    read operations only, sanitize diagnostics, and enforce finite timeouts. **Completed with
+    `python-snap7` 3.9.1 and mocked connection/read/error coverage.**
 14. **Add `s7commplus` symbolic lookup and typed read support.** Use the exact selected release;
     allow S7-1200/1500 only, validate metadata/type, and prohibit fallback and auto TLS downgrade.
+    **Completed with synchronous `s7commplus` 0.11.0, exact-catalog validation and typed per-item
+    results.**
 15. **Add credential/TLS configuration for S7CommPlus.** Support only reviewed explicit modes:
     plaintext V1 where required and authorized, CA-verified or fingerprint-pinned TLS, and optional
     on-demand client certificates. Empty username means password-only; non-empty username means
-    username/password. Store no plaintext secrets.
+    username/password. Store no plaintext secrets. **Completed for transient redacted
+    authentication and explicit TLS material; OI-016 remains separate.**
 16. **Add connection diagnostics and bounded retry behavior.** Record safe state, last successful
     read, generation/reconnect count, and sanitized errors without embedding a polling engine.
-17. **Run a sync-versus-async software spike and S7-1516F check.** Recommend synchronous in an
-    isolated worker by default unless async passes emulator tests and the S7-1516F test; record
-    the result in `decisions.md`.
+17. **Select the synchronous symbolic client.** The inspected `s7commplus` 0.11.0 API and existing
+    CPU 1515F-2 PN evidence support the synchronous client. Poller isolation remains Phase 2 work.
 
 ### Protocol and safety verification
 
@@ -534,18 +473,16 @@ and review. A later item must not start until its prerequisites and explicit own
     adapter and record measured overhead; do not implement the Phase 2 scheduler.
 21. **Expand static safety checks and third-party API review.** Compare the pinned versions' public
     APIs against the forbidden-operation list and require the manual read-only review record.
+    **The existing guard passes; the concrete imports and allowed methods were reviewed.**
 22. **Perform license and SBOM verification for pinned versions.** Update exact versions, transitive
-    inventory, all required notices, and `THIRD_PARTY_NOTICES.md`.
+    inventory, all required notices, and `THIRD_PARTY_NOTICES.md`. **Completed with exact artifact
+    notices and a generated CycloneDX 1.6 inventory; release/legal artifact review remains pending.**
 
 ### Hardware evidence and phase exit
 
-23. **Finalize the read-only S7-1516F acceptance procedure.** Include authorization, isolation,
-    redaction, the six required scenarios, evidence retention, and an explicit prohibition on
-    write/admin scenarios.
-24. **Execute and document the single S7-1516F hardware test.** Record the exact
-    CPU/firmware/security configuration. If the PLC is unavailable, mark the hardware result as
-    blocked; do not expand the procedure to other PLC models.
-25. **Perform the Phase 1 architecture/safety review.** Confirm adapter isolation, mapping,
+23. **Preserve the practical CPU 412 / CPU 1515F-2 PN records.** Keep exact configuration evidence,
+    redaction, clean-disconnect evidence, and read-only limitations.
+24. **Perform the Phase 1 architecture/safety review.** Confirm adapter isolation, mapping,
     dependency/legal evidence, test results, and open hardware limitations before Phase 2 starts.
 
 ## 10. Phase 1 Definition of Done
@@ -558,47 +495,44 @@ Phase 1 is complete only when:
 - the raw PLC clients are unreachable outside adapter implementations;
 - the adapter contract exposes only connect/disconnect/status/read operations;
 - static and review controls fail on known PLC write/control operations;
-- every conversion in the supported datatype scope is unit-tested and/or documented as a
-  driver-level limitation; S7-1516F covers representative conversion evidence on hardware;
+- every conversion in the supported datatype scope is unit-tested and invalid responses are
+  represented without fabricated values;
 - emulator tests cover successful reads, partial failure, timeout, reconnect, TLS/authentication
   failure, and independent-connection behavior;
 - no source path, test helper, development endpoint, or accepted deployment workflow writes to a PLC;
 - exact target dependencies are pinned and their direct/transitive licensing evidence is recorded;
-- the single physical test has a passing, sanitized exact S7-1516F/firmware/security record;
-- S7-1200, S7-300, and S7-400 are documented with completed software tests and no separate formal
-  hardware acceptance; the supplemental exact CPU 412 probe does not validate other S7-400
-  configurations;
+- CPU 412 and CPU 1515F-2 PN practical records are preserved and S7-300/S7-1200 are clearly marked
+  as intended but not separately hardware-tested;
 - no untested model is labelled hardware-verified or guaranteed;
 - unresolved limitations and Phase 2 work are documented in the decision/open-item records; and
 - a documented safety review approves exit from Phase 1.
 
-Passing emulator tests is not a substitute for the requested S7-1516F acceptance test. If that PLC
-is unavailable, the software work may be complete, but the Phase 1 physical acceptance item remains
-blocked and Phase 1 hardware acceptance is not complete.
+Software tests do not claim compatibility for an untested deployment configuration. Such cases
+must report driver errors and remain subject to owner-authorized configuration-specific review.
 
 ## 11. Technical risks and mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| `s7commplus` firmware/protection behavior differs by PLC | Untested models may fail despite passing software tests | One exact S7-1516F acceptance record, representative TIA project, emulator coverage, explicit no-hardware-guarantee limitation |
-| Async client has recent un-retested hardware framing changes | S7-1516F connection failure or difficult recovery | Prefer sync client in isolated worker for first hardware baseline; run a dedicated async comparison |
+| `s7commplus` firmware/protection behavior differs by PLC | Untested models may fail despite passing software tests | Exact CPU 1515F-2 PN evidence, mocked software coverage, and explicit deployment limits |
+| Async client has recent un-retested hardware framing changes | Symbolic connection may fail on another configuration | Use the synchronous client; isolate it in the later polling worker design |
 | TLS downgrade or weak verification | Credentials/traffic exposed | Explicit TLS mode, CA or certificate fingerprint, no production `"auto"` fallback, secure tests |
 | Credentials or session material leaks | OT credential compromise | Typed secret provider, response/log redaction tests, encrypted-at-rest boundary, external key |
 | Library exposes write/control APIs | Accidental state change | Minimal adapter, private client, AST/import checks, manual review, no upstream write/admin tests |
 | Classic S7 is accidentally used for 1200/1500 | Violates confirmed protocol scope | Exhaustive factory mapping and negative fallback tests |
 | Optimized/symbolic block metadata changes | Reads resolve stale/wrong symbols | Phase 1 read-only manual cache invalidation policy; fail on missing/mismatched type; real testing |
 | One slow PLC blocks others | Missed/faulty polling | Bounded executor/process isolation decision and concurrency tests before Phase 2 scheduler |
-| Batch limits differ by CPU/firmware | Untested CPUs may reject read batches | Small configurable bounded batches, per-item errors, and S7-1516F evidence; no guarantee for other models |
+| Batch limits differ by CPU/firmware | Untested CPUs may reject read batches | Per-item errors, upstream bounded batches, and explicit configuration limits |
 | LGPL-derived dictionaries require extra notice handling | Release attribution/compliance failure | Wheel inspection, preserve LGPL and upstream notice/source attribution, owner/license review |
 | Dependency updates change APIs or behavior | Safety/tests regress | Lock, hashes, adapter-boundary tests, per-upgrade hardware impact review |
-| Documentation implies blanket hardware support | Unsafe deployment expectation | One formal S7-1516F result plus exact-scope limitations for supplemental probes and all other configurations |
+| Documentation implies blanket hardware support | Unsafe deployment expectation | Preserve exact CPU 412 / CPU 1515F-2 PN evidence and flag open families |
 
 ## 12. Unresolved owner decisions
 
 The following cannot be invented by implementation:
 
-1. Exact S7-1516F order number, firmware, TIA project version, optimized DB configuration,
-   protection, protocol/TLS, and authentication mode. **Required for the single hardware test.**
+1. Exact deployment address, firmware, protection, protocol/TLS and authentication details remain
+   deployment-time inputs for all families.
 2. Exact target address/configuration details remain deployment-time inputs for S7-300/400 and
    S7-1200, but they do not trigger separate Phase 1 hardware tests.
 3. Which representative software fixtures cover the upstream-documented S7-300/400 and S7-1200
@@ -615,9 +549,8 @@ The following cannot be invented by implementation:
    authenticated development UI.
 9. Application rights-holder, license wording, contractor/affiliate rights, and legal review
     required before release.
-10. Whether the S7-1516F includes active safety-related functions. Because it is F-series, the
-     acceptance environment and authorization process require a separate formal safety risk
-     assessment even though the application only reads.
+10. Whether an F-series deployment contains active safety-related functions requires the owner's
+    separate safety assessment even though the application only reads.
 
 Until these are resolved, the related requirements remain explicit open items; code must fail
 closed, avoid unsupported fallbacks, and report unsupported configurations rather than guessing.

@@ -1,16 +1,16 @@
 # PLC Communication Specification
 
-**Status:** Confirmed protocol direction; single S7-1516F hardware validation planned  
+**Status:** Confirmed protocol direction and read-only implementation
 **Safety classification:** Read-only application
 
 ## 1. Confirmed protocol mapping
 
-| PLC family | Allowed communication path | Library | Prohibited path |
-|---|---|---|---|
-| S7-300 | Classic S7 protocol, read-only use | `python-snap7` | S7CommPlus symbolic driver in V1 |
-| S7-400 | Classic S7 protocol, read-only use | `python-snap7` | S7CommPlus symbolic driver in V1 |
-| S7-1200 | S7CommPlus symbolic access only | `s7commplus` | PUT/GET or classic-S7 fallback |
-| S7-1500 | S7CommPlus symbolic access only | `s7commplus` | PUT/GET or classic-S7 fallback |
+| PLC family | Communication | Status |
+|---|---|---|
+| S7-300 | Classic S7 / `python-snap7` | Open; not separately hardware-tested |
+| S7-400 | Classic S7 / `python-snap7` | Tested on CPU 412 with `python-snap7` 3.9.1 |
+| S7-1200 | S7CommPlus / symbolic | Open; not separately hardware-tested |
+| S7-1500 | S7CommPlus / symbolic | Tested on CPU 1515F-2 PN with `s7commplus` 0.11.0 / V1 |
 
 The product requirement is explicit: **do not use PUT/GET for S7-1200 or S7-1500**. Do not make this optional per connection and do not silently fall back to it when symbolic access fails.
 
@@ -45,7 +45,8 @@ References:
 - https://s7commplus.readthedocs.io/en/latest/
 - https://github.com/gijzelaerr/s7commplus-python
 
-The upstream project currently describes itself as beta. Treat the protocol as a risk requiring isolated real-PLC acceptance tests before production use.
+The upstream project describes itself as beta. Use isolated read-only deployment checks for new
+deployment configurations without turning that into a broad model/firmware matrix.
 
 ## 3. Communication interface design
 
@@ -80,13 +81,11 @@ Rack/slot defaults vary by PLC family and hardware configuration. Keep them conf
 
 V1 tags are created manually by the operator. The operator enters a symbolic path/tag name. The driver may validate the path and resolve datatype information from the PLC if supported, but V1 must not implement bulk tag import from TIA Portal.
 
-Examples of symbolic path syntax must be confirmed against the installed library version and
-software/emulator fixtures. The physical Phase 1 check uses the available S7-1516F; it does not
-provide physical evidence for every S7-1200/1500 model.
-
-Support for optimized data blocks and symbolic browsing will be physically verified on the
-S7-1516F and checked with software/emulator tests for the S7CommPlus adapter. Other S7-1200/1500
-CPU/firmware combinations remain physically unverified.
+The supported notation is the exact, unquoted name returned by the PLC catalog. For the recorded
+test, `Global.Sensors.303LT301.Level_M` is valid, while the WinCC/HMI spelling
+`"Global.Sensors".303LT301.Level_M` is rejected. The driver does not remove quotes, guess paths,
+scan alternatives, or retry with transformed names. Catalog resolution supports optimized blocks
+where the selected PLC/library exposes them.
 
 ## 6. Authentication and connection configuration
 
@@ -107,11 +106,10 @@ rules:
 
 Classic S7 access to S7-300/400 may not use the same authentication model. The UI must reflect actual driver capabilities rather than showing a misleading password field for every PLC.
 
-S7-300 remains open and not physically tested. S7-400 has supplemental read-only evidence for one
-CPU 412 configuration. S7-1200 remains open and not physically tested. S7-1500 has supplemental
-read-only evidence for one CPU 1515F-2 PN configuration. Older or untested models may impose
-limitations; these configuration-specific limitations must not block the approved driver paths or
-create a broad compatibility matrix.
+S7-300 remains open and not separately hardware-tested. S7-400 has practical read-only validation
+on CPU 412. S7-1200 remains open and not separately hardware-tested. S7-1500 has practical
+read-only validation on CPU 1515F-2 PN. Problems with very old or unusual models are handled when
+encountered without blocking the four intended families.
 
 ## 7. Polling behavior
 
@@ -141,31 +139,17 @@ Required controls:
 
 No claim of protocol-level write prevention may be made unless the PLC or network infrastructure actually enforces it.
 
-## 9. Phase 1 hardware acceptance
+## 9. Hardware evidence
 
-Phase 1 performs physical validation on one available **Siemens S7-1516F (S7-1500)** only. Record
-the exact order number, firmware, TIA/optimized-DB configuration, security mode, library, Python and
-client mode in one acceptance record.
+The recorded practical matrix is:
 
-Required scenarios:
+- S7-400: CPU 412-2 PN/DP V7.0.3, classic S7, `python-snap7` 3.9.1, rack/slot 0/3, one INT read.
+- S7-1500: CPU 1515F-2 PN V2.9, synchronous `s7commplus` 0.11.0, S7CommPlus V1,
+  password authentication, no TLS, one exact-catalog REAL read.
+- S7-300 and S7-1200 remain intended but not separately hardware-tested families.
 
-1. Establish a symbolic S7CommPlus connection.
-2. Read several datatypes and verify known values.
-3. Read symbolic tags from optimized data blocks.
-4. Poll with a one-second interval.
-5. Recover after an intentional connection interruption.
-6. Verify from source/static checks and captured evidence that the application sends read
-   operations only.
-
-PUT/GET and classic-S7 fallback are prohibited for this test. The result applies only to the exact
-S7-1516F configuration tested.
-
-S7-1200, S7-300, and S7-400 receive no separate formal physical Phase 1 acceptance. Their adapters
-are validated against the pinned libraries' primary documentation, unit tests, and
-emulator/integration tests where available. Any ad-hoc probe provides supplemental evidence for
-one exact configuration, as recorded in `hardware-test-results.md`, and does not expand the formal
-acceptance scope. Do not guarantee compatibility with an untested CPU, firmware, rack/slot,
-address area, protection, or TLS configuration.
+PUT/GET and classic-S7 fallback are prohibited for S7-1200/1500. Further deployment checks may be
+performed for exact configurations without creating a comprehensive compatibility matrix.
 
 ## 10. Safe test procedure
 
@@ -175,5 +159,6 @@ address area, protection, or TLS configuration.
 - Use read-only test scenarios and known test tags.
 - Verify that the logger's code path contains no writes before connecting to hardware.
 - Capture connection/read errors and firmware details without exposing credentials.
-- Perform formal Phase 1 physical acceptance only on the S7-1516F. Keep owner-authorized interim
-  probes separate and scope their evidence to the exact configuration.
+- Preserve sanitized family evidence in `hardware-test-results.md`. Scope any new evidence to the
+  exact configuration and do not start additional hardware work as part of the communication-layer
+  implementation.

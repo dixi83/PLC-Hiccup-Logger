@@ -12,17 +12,17 @@ The application runs on Linux using Docker Compose and provides an English web G
 
 ## Confirmed PLC communication scope
 
-| PLC family | Communication method in this project | Library |
+| PLC family | Communication | Status |
 |---|---|---|
-| S7-300 | Classic S7 protocol, read operations only | `python-snap7` |
-| S7-400 | Classic S7 protocol, read operations only | `python-snap7` |
-| S7-1200 | S7CommPlus symbolic access only | `s7commplus` |
-| S7-1500 | S7CommPlus symbolic access only | `s7commplus` |
+| S7-300 | Classic S7 / `python-snap7` | Open; not separately hardware-tested |
+| S7-400 | Classic S7 / `python-snap7` | Tested on CPU 412 with version 3.9.1 |
+| S7-1200 | S7CommPlus symbolic / `s7commplus` | Open; not separately hardware-tested |
+| S7-1500 | S7CommPlus symbolic / `s7commplus` | Tested on CPU 1515F-2 PN with version 0.11.0 / V1 |
 
 **Important:** PUT/GET is explicitly excluded for S7-1200 and S7-1500. The project must not silently
-fall back to classic S7/PUT-GET on these PLCs. Physical Phase 1 acceptance is limited to the
-available S7-1516F; S7-1200 and other S7-1500 models remain subject to their exact CPU, firmware,
-protection, protocol version, and security configuration without a physical guarantee.
+fall back to classic S7/PUT-GET on these PLCs. S7-300 and S7-1200 are intended supported
+families but have not been separately hardware-tested. Exact deployment issues are handled for
+the configured CPU, firmware, protection, protocol version, and security settings.
 
 For S7-300/400, use the classic S7 protocol through `python-snap7`; do not confuse this with implementing Siemens PUT/GET instructions in the PLC program.
 
@@ -90,14 +90,15 @@ configuration/session metadata only; they do not add measurement storage or cred
 
 The project uses a `src` layout. FastAPI and Uvicorn are pinned for the Phase 1 web foundation;
 the protocol-independent domain layer defines closed PLC families, drivers, datatypes, address
-kinds, quality states, and immutable read/status results. The PLC drivers remain unselected. The
-Phase 1 implementation order and hardware limits remain defined in
+kinds, quality states, and immutable read/status results. The read-only PLC drivers now use
+`python-snap7` 3.9.1 and `s7commplus` 0.11.0. The Phase 1 implementation order and hardware status
+remain defined in
 `docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and legal-review
 placeholders are described in `compliance/README.md`.
 
 ## Status
 
-Initial specification baseline. The PLC communication libraries must be pinned and verified during
-Phase 1. Physical Phase 1 validation is limited to the available S7-1516F. S7-1200, S7-300, and
-S7-400 will be software-tested and explicitly remain not physically validated; no PLC hardware
-compatibility is guaranteed solely by this documentation.
+The Phase 1 communication layer is implemented with read-only factory, classic-S7 and synchronous
+symbolic drivers. S7-400 and S7-1500 have the practical CPU evidence recorded in
+`docs/hardware-test-results.md`; S7-300 and S7-1200 are open and software-tested. No polling
+engine or measurement storage is included yet.

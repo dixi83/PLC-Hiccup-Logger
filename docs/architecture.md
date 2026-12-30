@@ -41,6 +41,12 @@ with its declared datatype; failed reads carry no value, which prevents zero or 
 fabrication. Connection metadata and status are immutable and contain only protocol-neutral,
 sanitized field shapes.
 
+The PLC layer exposes a narrow synchronous read-only protocol for connect, disconnect, one/batch
+reads, and sanitized status. The concrete `python-snap7` adapter is private to S7-300/400 DB
+reads; the synchronous `s7commplus` adapter is private to exact-catalog S7-1200/1500 reads. The
+factory has a closed four-family mapping and no protocol fallback. Credentials are transient
+redacted values, not persistence fields.
+
 The Phase 1 container foundation currently provides the `web` service and the PostgreSQL `db`
 service. The web service runs a FastAPI liveness endpoint as a non-root user; the database has a
 persistent named volume, a private backend network, and a health check. The separate `poller`

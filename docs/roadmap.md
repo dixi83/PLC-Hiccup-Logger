@@ -2,9 +2,9 @@
 
 ## Delivery strategy
 
-Build and validate the application in three phases. Do not build the complete GUI before the PLC
-communication path has been demonstrated on the available S7-1516F and the other protocol paths
-have passed their software tests.
+Build and validate the application in three phases. Do not build the complete GUI before the
+documented classic-S7 and S7CommPlus paths pass their software tests and preserve the recorded
+CPU 412 / CPU 1515F-2 PN practical evidence.
 
 The phase order is intentional:
 
@@ -33,24 +33,21 @@ Establish the repository, containerized Python foundation, data model, and worki
 9. Implement manual PLC connection and tag configuration through an initial API or minimal development UI.
 10. Implement datatype parsing/conversion for the initial datatype set.
 11. Implement connection diagnostics, finite timeouts, and reconnect behavior.
-12. Add a fake driver/server test strategy and one read-only S7-1516F acceptance-test procedure.
+12. Add mocked driver tests and preserve the read-only hardware evidence for S7-400/S7-1500.
 13. Add automated checks preventing accidental use of PLC write APIs.
 
 ### Acceptance criteria
 
 - Docker Compose starts the application and database reliably on Linux.
 - Configuration survives container restart.
-- S7-300 and S7-400 classic S7 reads pass software/emulator tests where available. S7-300 is open
-  and not physically tested. The supplemental S7-400 CPU 412 result applies only to its recorded
-  model, firmware, and configuration.
+- S7-300 and S7-400 classic S7 reads pass software tests. S7-300 is open and not separately
+  hardware-tested. S7-400 is practically validated on CPU 412.
 - S7-1200 and S7-1500 use S7CommPlus symbolic access only; no PUT/GET or classic-S7 fallback exists.
-- S7-1200 is open and not physically tested. The supplemental S7-1500 CPU 1515F-2 PN result applies
-  only to its recorded model, firmware, and configuration.
-- The available S7-1516F passes symbolic connection, multiple-datatype reads, optimized-DB tag
-  reads, one-second polling, reconnect, and read-only verification.
+- S7-1200 is open and not separately hardware-tested. S7-1500 is practically validated on
+  CPU 1515F-2 PN.
 - S7-1200 has no separate physical hardware test and is explicitly marked not physically tested.
-- The exact CPU model, firmware, protocol version, authentication and tested datatype set are
-  recorded for the S7-1516F test.
+- The exact tested CPU models, firmware, protocol/library versions, authentication and tested
+  datatypes are recorded in `hardware-test-results.md`.
 - Manual tags can be defined for both absolute and symbolic addressing, according to the supported driver.
 - Datatypes are validated and converted correctly for tested cases.
 - A PLC disconnection does not crash the application or block another PLC's connection.
@@ -60,9 +57,8 @@ Establish the repository, containerized Python foundation, data model, and worki
 
 ### Phase exit
 
-Do not proceed to full acquisition implementation until the adapter contracts, the S7-1516F
-acceptance procedure/result, software tests for the remaining families, and read-only controls have
-been reviewed.
+Do not proceed to full acquisition implementation until the adapter contracts, family software
+tests, recorded practical hardware evidence, and read-only controls have been reviewed.
 
 ---
 

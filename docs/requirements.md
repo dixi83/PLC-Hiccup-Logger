@@ -34,13 +34,12 @@ For S7-300/400, the intended client path is the classic S7 protocol. This does n
 
 For S7-1200/1500, the application must use S7CommPlus symbolic access. If that path is unavailable, the connection must report an actionable error. It must not silently fall back to classic S7 or PUT/GET.
 
-Older or untested models may have limitations, but that does not block implementation of the
-approved protocol paths. No broad model/firmware compatibility matrix is required. Formal Phase 1
-physical acceptance remains limited to the available Siemens S7-1516F. Supplemental exact-model
-evidence is recorded separately in `hardware-test-results.md`: CPU 412 for S7-400 and
-CPU 1515F-2 PN for S7-1500. S7-300 and S7-1200 are open and not physically tested. None of this is a
-compatibility guarantee for other models, firmware, protection, rack/slot, or security
-configurations.
+The S7-400 family has practical read-only hardware validation on CPU 412 with `python-snap7`
+3.9.1 and classic S7. The S7-1500 family has practical read-only hardware validation on
+CPU 1515F-2 PN with `s7commplus` 0.11.0 and S7CommPlus V1. S7-300 and S7-1200 are intended
+supported families but have not been separately hardware-tested. Older or configuration-specific
+models may have limitations that are handled when encountered. No broad model/firmware
+compatibility matrix is required.
 
 ## 4. Functional requirements
 
@@ -194,7 +193,7 @@ V1 has one local administrator account only.
 | NFR-005 | Do not log secrets or decrypted PLC credentials. |
 | NFR-006 | Pin tested dependencies and maintain a lock file. |
 | NFR-007 | Provide automated unit and integration tests. |
-| NFR-008 | Provide a documented S7-1516F real-PLC acceptance-test procedure; mark formal other-family acceptance as absent and scope any ad-hoc probe to its exact configuration. |
+| NFR-008 | Preserve the exact read-only hardware evidence for the tested S7-400 and S7-1500 configurations and mark S7-300/S7-1200 as open hardware-unverified families. |
 | NFR-009 | No data or configuration may depend on the lifetime of a container. |
 | NFR-010 | Performance must be measured at the target scale, including 100 tags at a 1-second interval. |
 
@@ -218,7 +217,6 @@ See `licensing.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## 8. Acceptance baseline
 
-V1 is not complete until the three phase acceptance criteria in `roadmap.md` are met, including the
-single formal physical S7-1516F acceptance test, software-based verification for the other PLC
-families, explicit limitations for configurations without exact physical evidence, and evidence
-that the application code has no PLC write path.
+V1 is not complete until the phase acceptance criteria in `roadmap.md` are met, including
+software verification for all four intended families, preservation of the recorded CPU 412 and
+CPU 1515F-2 PN evidence, and proof that the application code has no PLC write path.

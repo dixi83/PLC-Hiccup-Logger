@@ -35,7 +35,7 @@ Do not change this mapping without an explicit user decision:
 
 For S7-300/400, `python-snap7` uses the classic S7 protocol. Do not describe this as adding Siemens PUT/GET instructions to the PLC program.
 
-S7CommPlus compatibility depends on CPU model, firmware, protection settings, S7CommPlus protocol version, TLS configuration, and authentication. For Phase 1, physical validation is deliberately limited to the available S7-1516F. Validate S7-1200, S7-300, and S7-400 with library documentation and software/emulator tests, mark them not physically tested, and never claim hardware compatibility or blanket compatibility from the PLC family name.
+S7CommPlus compatibility depends on CPU model, firmware, protection settings, S7CommPlus protocol version, TLS configuration, and authentication. S7-400 has practical CPU 412 evidence and S7-1500 has practical CPU 1515F-2 PN evidence. S7-300 and S7-1200 remain intended but are not separately hardware-tested. Keep any owner-authorized probe exact to its configuration and never use it to claim blanket compatibility.
 
 ## 4. Architecture principles
 
@@ -95,7 +95,7 @@ For each task:
 7. Update documentation and `THIRD_PARTY_NOTICES.md` when relevant.
 8. Summarize changed files, test results, known limitations, and any unverified hardware assumptions.
 
-Do not fabricate test success. If the S7-1516F is unavailable, mark its hardware acceptance test as blocked and provide the exact outstanding test. Do not substitute S7-1200, S7-300, or S7-400 physical testing; these families remain documented as not physically tested.
+Do not fabricate test success. Preserve the recorded CPU 412 and CPU 1515F-2 PN evidence, and clearly mark S7-300/S7-1200 as open hardware-unverified families. Any additional exact-configuration probe must be documented separately without a family-wide compatibility claim.
 
 ## 8. Git and code quality
 

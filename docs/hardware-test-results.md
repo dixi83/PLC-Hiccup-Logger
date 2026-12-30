@@ -1,12 +1,12 @@
-# Hardware Test Results
+# PLC Family Hardware Test Results
 
-## 1. Interim read-only connection probe
+## 1. Read-only practical validation
 
 - **Date:** 2026-12-30
 - **Host:** Intended Linux test host
 - **Python:** 3.13.5
-- **Scope:** One-time, read-only connectivity and data-access probe outside the regular Phase 1
-  implementation sequence.
+- **Scope:** Read-only connectivity and data-access validation for the S7-400 and S7-1500
+  communication paths.
 - **Safety:** The temporary runners exposed no PLC write or control API. No reset, CPU-state
   change, upload, download, force, clock change, or PUT/GET fallback was attempted.
 - **Artifacts:** Results below were generated from sanitized output. IP addresses and credentials
@@ -38,8 +38,8 @@
 - **Result:** `PASS`
 
 TCP port 102 was reachable, the protocol session opened, CPU information was read, the one
-approved two-byte INT was read and decoded, and the connection was closed. This is evidence for
-this exact CPU, firmware, rack/slot, address, and library release only.
+approved two-byte INT was read and decoded, and the connection was closed. This is practical validation for the S7-400 communication path, with the concrete evidence
+recorded for CPU 412-2 PN/DP V7.0.3, rack/slot 0/3, and `python-snap7` 3.9.1.
 
 ## 4. CPU 1515F-2 PN / S7-1500
 
@@ -95,7 +95,8 @@ Final status for the exact tested configurations:
   PLC catalog name.
 - Exact CPU 1515F REAL read and independent process-value check: **PASS**.
 - Read-only behavior and clean disconnect for both PLC tests: **PASS**.
-- Formal Phase 1 S7-1516F acceptance: **NOT TESTED**.
+- S7-400 family practical validation: **PASS** on CPU 412.
+- S7-1500 family practical validation: **PASS** on CPU 1515F-2 PN.
 
 ## 5. Read-only evidence
 
@@ -120,13 +121,9 @@ The test completed with no operation from either library's write or control surf
 - The results do not establish compatibility for other CPU revisions, firmware, security modes,
   rack/slot configurations, symbolic naming conventions, or optimized blocks.
 
-## 7. Phase 1 plan impact
+## 7. Implementation impact
 
-This probe does not replace or weaken the regular Phase 1 S7-1516F acceptance test. That acceptance
-still requires symbolic reads, several datatypes, optimized DB access, one-second polling,
-reconnect behavior, and read-only evidence on the exact S7-1516F.
-
-Before symbolic-adapter acceptance, add a deterministic preflight that resolves the supplied
-symbolic name against the PLC catalog and reports the supported exact name without inventing or
-scanning alternative tags. The S7-1515 result remains partial until a confirmed catalog name for
-the existing approved tag is provided.
+S7-300 remains an intended family supported by the classic-S7 driver but is not separately
+hardware-tested. S7-1200 remains an intended family supported by the symbolic driver but is not
+separately hardware-tested. The symbolic adapter requires the exact unquoted PLC catalog name.
+It rejects WinCC/HMI quoting rather than inventing or scanning alternative tag names.

@@ -62,6 +62,10 @@ Do not implement multi-user or role management in V1.
 - Verify TLS certificate validation settings when using S7CommPlus TLS; do not disable certificate checks silently.
 - Document the impact of losing the encryption key: encrypted credentials may become unrecoverable.
 
+The current PLC adapter layer accepts credentials only as transient, redacted in-memory values.
+It does not persist PLC passwords, private keys, or certificate material. OI-016 remains the
+required encrypted-at-rest decision before any credential persistence is introduced.
+
 Application settings are loaded at startup from explicit configuration. The current database
 secret must be supplied through `S7_LOGGER_DATABASE_PASSWORD` or one mounted regular file named by
 `S7_LOGGER_DATABASE_PASSWORD_FILE`; these sources are mutually exclusive. There is no production
