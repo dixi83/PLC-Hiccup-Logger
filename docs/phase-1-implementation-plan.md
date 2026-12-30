@@ -469,7 +469,9 @@ and review. A later item must not start until its prerequisites and explicit own
    **Completed by startup-validated settings, environment/file secret loading, redacted safe
    representations, Compose wiring, and regression tests.**
 6. **Create the domain model and closed enums.** Add typed PLC family, driver, address kind,
-   datatype, quality, and result models independent of third-party libraries.
+   datatype, quality, and result models independent of third-party libraries. **Completed by
+   immutable domain enums/results with UTC normalization, datatype/range validation, explicit
+   failed-read representation, and unit tests.**
 
 ### Database and API foundation
 

@@ -33,6 +33,13 @@ slim Debian trixie. The repository uses `uv` for dependency locking and a `src` 
 The Docker foundation must pin the selected image by exact digest; PLC package versions remain
 unselected until their compatibility and licensing review is complete.
 
+The implemented domain layer has closed string enums for the four PLC families, two approved
+drivers, address kinds, supported datatypes, read quality, and connection states. Read results
+normalize timezone-aware observations to UTC. A successful result must contain a value compatible
+with its declared datatype; failed reads carry no value, which prevents zero or stale-value
+fabrication. Connection metadata and status are immutable and contain only protocol-neutral,
+sanitized field shapes.
+
 The Phase 1 container foundation currently provides the `web` service and the PostgreSQL `db`
 service. The web service runs a FastAPI liveness endpoint as a non-root user; the database has a
 persistent named volume, a private backend network, and a health check. The separate `poller`

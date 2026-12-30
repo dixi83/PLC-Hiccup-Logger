@@ -80,9 +80,11 @@ The database port is not published. The PostgreSQL service is only reachable on 
 backend network, while its data is stored in the `postgres_data` volume.
 
 The project uses a `src` layout. FastAPI and Uvicorn are pinned for the Phase 1 web foundation;
-the PLC drivers remain unselected. The Phase 1 implementation order and hardware limits remain
-defined in `docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and
-legal-review placeholders are described in `compliance/README.md`.
+the protocol-independent domain layer defines closed PLC families, drivers, datatypes, address
+kinds, quality states, and immutable read/status results. The PLC drivers remain unselected. The
+Phase 1 implementation order and hardware limits remain defined in
+`docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and legal-review
+placeholders are described in `compliance/README.md`.
 
 ## Status
 
