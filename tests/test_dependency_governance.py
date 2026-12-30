@@ -28,9 +28,7 @@ def test_unpinned_runtime_dependency_is_rejected(tmp_path: Path) -> None:
     _copy_governance_files(tmp_path)
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
-        pyproject.read_text(encoding="utf-8").replace(
-            "dependencies = []", 'dependencies = ["example-package>=1.0"]'
-        ),
+        pyproject.read_text(encoding="utf-8").replace('"fastapi==0.170.5"', '"fastapi>=0.170.5"'),
         encoding="utf-8",
     )
 

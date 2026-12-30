@@ -5,6 +5,50 @@
   "notice_file": "THIRD_PARTY_NOTICES.md",
   "packages": [
     {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/fastapi/annotated-doc",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.9.0",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/annotated-types/annotated-types",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "anyio",
+      "version": "4.17.0",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/agronholm/anyio",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/pallets/click/",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "colorama",
       "version": "0.4.6",
       "scope": "development-transitive",
@@ -35,6 +79,72 @@
       "license_review": { "status": "pending" }
     },
     {
+      "name": "fastapi",
+      "version": "0.170.5",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/fastapi/fastapi",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/python-hyper/h11",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "idna",
+      "version": "3.22",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/kjd/idna",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.46.2",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "Apache-2.0",
+        "source": "https://github.com/open-telemetry/opentelemetry-python",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/pydantic/pydantic",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.5",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/pydantic/pydantic/tree/main/pydantic-core",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "packaging",
       "version": "26.4",
       "scope": "development-transitive",
@@ -59,6 +169,17 @@
       "license_review": { "status": "pending" }
     },
     {
+      "name": "starlette",
+      "version": "1.11.2",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/Kludex/starlette",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "pytest",
       "version": "8.4.2",
       "scope": "development-direct",
@@ -71,10 +192,37 @@
       "license_review": { "status": "pending" }
     },
     {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "MIT",
+        "source": "https://github.com/pydantic/typing-inspection",
+        "artifact_review": "pending"
+      }
+    },
+    {
       "name": "typing-extensions",
       "version": "4.16.0",
-      "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "scope": "runtime-transitive",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "PSF-2.0",
+        "source": "https://github.com/python/typing_extensions",
+        "artifact_review": "pending"
+      }
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.58.0",
+      "scope": "runtime-direct",
+      "license_review": {
+        "status": "metadata-reviewed",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/Kludex/uvicorn",
+        "artifact_review": "pending"
+      }
     }
   ]
 }

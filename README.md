@@ -56,10 +56,22 @@ uv run python -m tools.check_dependency_governance
 uv run python -m tools.check_plc_read_only
 ```
 
-The project uses a `src` layout. Runtime dependencies and the PLC drivers have not yet been
-selected. The Phase 1 implementation order and hardware limits remain defined in
-`docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and legal-review
-placeholders are described in `compliance/README.md`.
+The Phase 1 container foundation can be started with an operator-provided PostgreSQL password:
+
+```bash
+read -s POSTGRES_PASSWORD
+export POSTGRES_PASSWORD
+docker-compose up --build
+curl http://127.0.0.1:8000/health
+```
+
+The database port is not published. The PostgreSQL service is only reachable on the Compose
+backend network, while its data is stored in the `postgres_data` volume.
+
+The project uses a `src` layout. FastAPI and Uvicorn are pinned for the Phase 1 web foundation;
+the PLC drivers remain unselected. The Phase 1 implementation order and hardware limits remain
+defined in `docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and
+legal-review placeholders are described in `compliance/README.md`.
 
 ## Status
 

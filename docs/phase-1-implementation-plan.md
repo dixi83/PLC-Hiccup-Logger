@@ -29,8 +29,9 @@ control, block-transfer, and clock operations, but those APIs are outside the pr
 contract and allowed implementation surface. The S7-1516F acceptance test must be read-only; upstream write and administrative test modes must
 not be copied or enabled.
 
-This plan does not pin dependencies, select a Python package manager, implement application code,
-or declare that any target PLC has been verified.
+PLC dependencies are not selected or pinned before their dedicated implementation and review
+tasks. The completed foundation tasks pin the package-manager and web-container baseline; this
+plan does not declare that any target PLC has been verified.
 
 ## 2. Confirmed decisions
 
@@ -461,7 +462,8 @@ and review. A later item must not start until its prerequisites and explicit own
    read-only source guard and its regression fixtures.**
 4. **Create the Docker Compose foundation.** Add pinned base images, FastAPI health endpoint,
    PostgreSQL health check, persistent named volume, non-root settings where practical, and internal
-   database networking.
+   database networking. **Completed by the digest-pinned Dockerfile and Compose services, the
+   health endpoint, and container smoke tests.**
 5. **Add validated application settings and secret loading.** Require external configuration;
    reject committed/default production secrets and expose no secret in logs/serialization.
 6. **Create the domain model and closed enums.** Add typed PLC family, driver, address kind,

@@ -18,7 +18,8 @@ The checker currently verifies:
 - every locked third-party package is represented exactly in the inventory;
 - runtime dependencies in `pyproject.toml` use an exact `==` pin and match the lock;
 - direct dependencies have an exact version record in `THIRD_PARTY_NOTICES.md`;
-- inventory legal-review states remain explicitly pending until task 22.
+- inventory records distinguish metadata review from the artifact/legal review still pending for
+  task 22.
 
 The checker does not establish package ownership, maintenance status, license compatibility, or
 platform support. Those primary-source reviews remain mandatory before adding or upgrading a

@@ -131,8 +131,16 @@ def validate_repository(root: Path) -> list[str]:
             "development-transitive",
         }:
             errors.append(f"dependency inventory has invalid scope for {name}")
-        if not isinstance(review, dict) or review.get("status") != "pending":
-            errors.append(f"dependency inventory must mark legal review pending for {name}")
+        if not isinstance(review, dict) or review.get("status") not in {
+            "pending",
+            "metadata-reviewed",
+        }:
+            errors.append(f"dependency inventory has invalid legal review status for {name}")
+        elif (
+            review.get("status") == "metadata-reviewed"
+            and review.get("artifact_review") != "pending"
+        ):
+            errors.append(f"dependency inventory must keep artifact review pending for {name}")
 
     if inventoried != locked:
         missing = sorted(set(locked) - set(inventoried))
