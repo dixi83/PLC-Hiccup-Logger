@@ -22,6 +22,10 @@ but are not runtime or release dependencies:
 | pytest | 8.4.2 | pytest contributors | MIT | https://github.com/pytest-dev/pytest | https://github.com/pytest-dev/pytest/blob/main/LICENSE | PyPI metadata reviewed |
 | Ruff | 0.17.8 | Astral and contributors | MIT | https://github.com/astral-sh/ruff | https://github.com/astral-sh/ruff/blob/main/LICENSE | PyPI metadata reviewed |
 
+The transitive development dependencies and their exact locked versions are inventoried in
+`compliance/dependency-inventory.json`. Their full license notices remain pending; the Phase 1
+baseline must not be interpreted as completed release or legal approval.
+
 ## Release maintenance checklist
 
 - [ ] List every direct runtime dependency.

@@ -454,7 +454,8 @@ and review. A later item must not start until its prerequisites and explicit own
    Python 3.11+ image, `src` layout, lint/type/test commands, lock policy, and `.gitignore`; do not
    select PLC package versions yet. **Completed by the repository baseline and DEC-023.**
 2. **Create dependency-governance tooling.** Add placeholders for SBOM/license inventory, exact
-   version checks, and notices; add no runtime dependency.
+   version checks, and notices; add no runtime dependency. **Completed by the compliance
+   inventory, notice placeholders, and automated governance check.**
 3. **Add the source-tree PLC write-API safety guard.** Define forbidden APIs and import-boundary
    tests, including regression fixtures, before PLC adapters exist.
 4. **Create the Docker Compose foundation.** Add pinned base images, FastAPI health endpoint,

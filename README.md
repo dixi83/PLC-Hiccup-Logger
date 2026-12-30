@@ -51,12 +51,14 @@ baseline use Python 3.13 on slim Debian trixie. Dependencies are managed with
 uv sync --dev
 uv run pytest
 uv run ruff check .
-uv run mypy src tests
+uv run mypy src tests tools
+uv run python -m tools.check_dependency_governance
 ```
 
 The project uses a `src` layout. Runtime dependencies and the PLC drivers have not yet been
 selected. The Phase 1 implementation order and hardware limits remain defined in
-`docs/phase-1-implementation-plan.md`.
+`docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and legal-review
+placeholders are described in `compliance/README.md`.
 
 ## Status
 
