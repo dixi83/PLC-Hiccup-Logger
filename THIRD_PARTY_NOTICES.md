@@ -12,6 +12,16 @@ The entries below are initial candidates only; they are not a declaration that t
 | PostgreSQL | TBD | PostgreSQL Global Development Group | PostgreSQL License | https://www.postgresql.org/ | https://www.postgresql.org/about/licence/ | Not yet selected |
 | Chart.js | TBD | Chart.js contributors | Verify exact release | https://github.com/chartjs/Chart.js | Upstream repository | Not yet selected |
 
+The following are development-only tools. They are locked for reproducible contributor workflows
+but are not runtime or release dependencies:
+
+| Component | Locked version | Author/maintainer | License | Source | License/notice location | Review status |
+|---|---|---|---|---|---|---|
+| uv | 0.14.0 | Astral and contributors | MIT OR Apache-2.0 | https://github.com/astral-sh/uv | https://github.com/astral-sh/uv | PyPI metadata reviewed |
+| mypy | 1.20.2 | mypy contributors | MIT | https://github.com/python/mypy | https://github.com/python/mypy/blob/master/LICENSE | PyPI metadata reviewed |
+| pytest | 8.4.2 | pytest contributors | MIT | https://github.com/pytest-dev/pytest | https://github.com/pytest-dev/pytest/blob/main/LICENSE | PyPI metadata reviewed |
+| Ruff | 0.17.8 | Astral and contributors | MIT | https://github.com/astral-sh/ruff | https://github.com/astral-sh/ruff/blob/main/LICENSE | PyPI metadata reviewed |
+
 ## Release maintenance checklist
 
 - [ ] List every direct runtime dependency.

@@ -28,7 +28,6 @@ id_ed25519.*
 __pycache__/
 *.py[cod]
 *$py.class
-.python-version
 .venv/
 venv/
 .pytest_cache/

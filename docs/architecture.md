@@ -27,7 +27,11 @@
 | Deployment | Docker Compose | Persistent volumes and environment-based configuration |
 | Version control | Git | Focused commits and tagged releases |
 
-Python 3.11 or later is the provisional baseline because the current versions of the proposed S7 libraries require Python 3.11+. Pin the exact Python image and package versions after the Phase 1 compatibility spike.
+Python 3.11 or later is supported because the current versions of the proposed S7 libraries
+require Python 3.11+. The Phase 1 development and initial container baseline uses Python 3.13 on
+slim Debian trixie. The repository uses `uv` for dependency locking and a `src` package layout.
+The Docker foundation must pin the selected image by exact digest; PLC package versions remain
+unselected until their compatibility and licensing review is complete.
 
 ## 3. Container/service layout
 

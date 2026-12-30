@@ -40,13 +40,23 @@ For S7-300/400, use the classic S7 protocol through `python-snap7`; do not confu
 - `THIRD_PARTY_NOTICES.md` — initial attribution register to complete as dependencies are selected.
 - `LICENSE-DRAFT.md` — a draft outline for the application's own restricted-use license; not legal advice or a final legal instrument.
 
-## Suggested first steps
+## Development baseline
 
-1. Create an empty Git repository.
-2. Extract these files into the repository root, preserving the `.github` and `docs` folders.
-3. Review the project name and fill in the rights-holder placeholder in `LICENSE-DRAFT.md`.
-4. Open `COPILOT_START_PROMPT.md` in GitHub Copilot Chat and ask it to review the documents and propose a Phase 1 implementation plan only.
-5. Do not start implementation until the Phase 1 plan and the single S7-1516F hardware acceptance procedure have been reviewed.
+The repository supports Python 3.11 and later. Local development and the initial container
+baseline use Python 3.13 on slim Debian trixie. Dependencies are managed with
+[`uv`](https://github.com/astral-sh/uv); commit `uv.lock` with every dependency change and use
+`uv sync --locked` in reproducible environments.
+
+```bash
+uv sync --dev
+uv run pytest
+uv run ruff check .
+uv run mypy src tests
+```
+
+The project uses a `src` layout. Runtime dependencies and the PLC drivers have not yet been
+selected. The Phase 1 implementation order and hardware limits remain defined in
+`docs/phase-1-implementation-plan.md`.
 
 ## Status
 

@@ -452,7 +452,7 @@ and review. A later item must not start until its prerequisites and explicit own
 
 1. **Initialize the Python repository baseline.** Select and document the package manager,
    Python 3.11+ image, `src` layout, lint/type/test commands, lock policy, and `.gitignore`; do not
-   select PLC package versions yet.
+   select PLC package versions yet. **Completed by the repository baseline and DEC-023.**
 2. **Create dependency-governance tooling.** Add placeholders for SBOM/license inventory, exact
    version checks, and notices; add no runtime dependency.
 3. **Add the source-tree PLC write-API safety guard.** Define forbidden APIs and import-boundary
@@ -584,10 +584,9 @@ The following cannot be invented by implementation:
    hardware/concurrency spike.
 8. Whether Phase 1's basic configuration API is JSON-only development tooling or needs a minimal
    authenticated development UI.
-9. Preferred lock/package management tool and accepted Python base-image distribution/version.
-10. Application rights-holder, license wording, contractor/affiliate rights, and legal review
+9. Application rights-holder, license wording, contractor/affiliate rights, and legal review
     required before release.
-11. Whether the S7-1516F includes active safety-related functions. Because it is F-series, the
+10. Whether the S7-1516F includes active safety-related functions. Because it is F-series, the
      acceptance environment and authorization process require a separate formal safety risk
      assessment even though the application only reads.
 

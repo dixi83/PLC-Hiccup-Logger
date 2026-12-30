@@ -26,6 +26,7 @@ This document records confirmed decisions so that implementation tasks do not re
 | DEC-020 | FastAPI + separate polling worker + PostgreSQL via Docker Compose. | Proposed | Validate during Phase 1/2. |
 | DEC-021 | After unexpected restart, default to STOP and mark previous session interrupted. | Proposed | Safer than pretending continuous acquisition. |
 | DEC-022 | Phase 1 physical PLC validation is limited to one available S7-1516F. | Confirmed | Test symbolic reads, multiple datatypes, optimized-DB tags, one-second polling, reconnect, and read-only operation. S7-1200, S7-300, and S7-400 receive software/unit/emulator validation only and remain explicitly not physically tested. |
+| DEC-023 | Use `uv` with a committed lock file, a `src` layout, and Python 3.11+ compatibility. Development and the initial container series use Python 3.13 on slim Debian trixie. | Confirmed for Phase 1 foundation | Runtime dependencies remain unselected. The Docker task must pin the exact image digest; all dependency changes require `uv.lock` and legal/notice review. |
 
 ## Change control
 
