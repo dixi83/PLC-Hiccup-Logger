@@ -50,6 +50,11 @@ jobs:
           mkdir -p secrets
           openssl rand -base64 32 > secrets/plc-credential-master-key
           chmod 600 secrets/plc-credential-master-key
+      - name: Verify Compose configuration
+        env:
+          POSTGRES_PASSWORD: compose-integration-database-password
+          S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
+        run: docker compose config --quiet
       - name: Start database
         env:
           POSTGRES_PASSWORD: compose-integration-database-password
