@@ -78,7 +78,9 @@ The protected value is available only through the explicit trusted-consumer acce
 This loading contract does not select a credential-at-rest encryption algorithm. That separate
 decision is recorded as DEC-031. `S7_LOGGER_CREDENTIAL_MASTER_KEY` (or its `_FILE` counterpart)
 must contain a base64-encoded random 32-byte value. Docker Compose maps a host secret file to
-`/run/secrets/plc_credential_master_key`.
+`/run/secrets/plc_credential_master_key`. Because Compose file secrets preserve host ownership,
+set the file owner to the non-root container UID/GID 10001 and mode `0400` before starting the
+services. Do not make the key world-readable to avoid the ownership restriction.
 
 During key rotation, set the new key as the current secret and the old key as
 `S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS`/`_FILE`, then restart web and poller containers. The

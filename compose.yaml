@@ -20,11 +20,7 @@ services:
       S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
       S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
     secrets:
-      - source: plc_credential_master_key
-        target: plc_credential_master_key
-        uid: "10001"
-        gid: "10001"
-        mode: 0400
+      - plc_credential_master_key
     read_only: true
     restart: unless-stopped
     cap_drop:
@@ -54,11 +50,7 @@ services:
       S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
       S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
     secrets:
-      - source: plc_credential_master_key
-        target: plc_credential_master_key
-        uid: "10001"
-        gid: "10001"
-        mode: 0400
+      - plc_credential_master_key
     read_only: true
     restart: unless-stopped
     cap_drop:

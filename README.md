@@ -64,6 +64,8 @@ random 32-byte PLC credential master key. Generate the key as base64 in a Git-ig
 ```bash
 mkdir -p secrets
 openssl rand -base64 32 > secrets/plc-credential-master-key
+sudo chown 10001:10001 secrets/plc-credential-master-key
+chmod 400 secrets/plc-credential-master-key
 read -rsp "PostgreSQL password: " POSTGRES_PASSWORD
 export POSTGRES_PASSWORD
 docker-compose up --build
