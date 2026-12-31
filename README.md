@@ -138,6 +138,128 @@ The version-tagged release workflow publishes a non-`latest` application image f
 archive is generated from `deploy/` and contains the release Compose file, environment template,
 operator guide, notices, license information, dependency inventory, and SBOM.
 
+### Run a released image
+
+Once the first pre-release is published, Docker Engine and the Docker Compose plugin are the only
+software requirements on the target Linux host. Do not clone the repository or install Python.
+
+Download and unpack the deployment ZIP from that GitHub Release, then create the local
+configuration:
+
+```bash
+cd plc-hiccup-logger-v0.1.0-pre.1-deployment
+cp .env.example .env
+chmod 600 .env
+${EDITOR:-nano} .env
+```
+
+Set `POSTGRES_PASSWORD` in `.env` to a private value of at least 12 characters. Create the
+PLC-credential master key and assign it to the non-root container UID/GID 10001:
+
+```bash
+mkdir -p secrets
+umask 077
+head -c 32 /dev/urandom | base64 > secrets/plc-credential-master-key
+sudo chown 10001:10001 secrets/plc-credential-master-key
+sudo chmod 400 secrets/plc-credential-master-key
+```
+
+Authenticate to the private GHCR package with a GitHub Personal Access Token (classic) that has
+only `read:packages`:
+
+```bash
+read -rsp "GHCR token: " GHCR_TOKEN
+echo
+printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u dixi83 --password-stdin
+unset GHCR_TOKEN
+```
+
+The supplied [deploy/compose.release.yaml](deploy/compose.release.yaml) uses the following
+topology. Keep the explicit image version; do not use `latest`.
+
+```yaml
+services:
+  web:
+    image: ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1
+    command: ["uvicorn", "s7_logger.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      S7_LOGGER_DATABASE_HOST: db
+      S7_LOGGER_DATABASE_NAME: s7_logger
+      S7_LOGGER_DATABASE_USER: s7_logger
+      S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+    secrets:
+      - plc_credential_master_key
+    networks: [frontend, backend]
+
+  poller:
+    image: ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1
+    command: ["python", "-m", "s7_logger.acquisition.main"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      S7_LOGGER_DATABASE_HOST: db
+      S7_LOGGER_DATABASE_NAME: s7_logger
+      S7_LOGGER_DATABASE_USER: s7_logger
+      S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+    secrets:
+      - plc_credential_master_key
+    networks: [backend]
+
+  db:
+    image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    environment:
+      POSTGRES_DB: s7_logger
+      POSTGRES_USER: s7_logger
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U s7_logger -d s7_logger"]
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  postgres_data:
+
+secrets:
+  plc_credential_master_key:
+    file: ./secrets/plc-credential-master-key
+```
+
+Use the supplied file rather than copying this abbreviated example into production. The full
+release file also includes `read_only`, restart policy, capability restrictions, all healthchecks,
+the configured database port, and the required non-root UID/GID.
+
+Pull, migrate, and start the complete stack:
+
+```bash
+docker compose -f compose.release.yaml pull
+docker compose -f compose.release.yaml up --detach db
+until docker compose -f compose.release.yaml exec -T db \
+  sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; do
+  sleep 2
+done
+docker compose -f compose.release.yaml run --rm web alembic upgrade head
+docker compose -f compose.release.yaml up --detach web poller
+docker compose -f compose.release.yaml ps
+curl --fail http://127.0.0.1:8000/health
+```
+
+Open `http://127.0.0.1:8000/`, sign in with `admin` / `admin`, and complete the forced password
+change. Keep the deployment on an internal network; PostgreSQL is not published to the host.
+
 Publishing is fail-closed: integration tests, dependency governance, the PLC read-only guard, image
 validation, and explicit `S7_LOGGER_RELEASE_APPROVAL=true` must complete before GHCR or a GitHub
 Pre-release is published. The application-license decision and dependency review are complete and
