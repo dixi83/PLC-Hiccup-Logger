@@ -1,0 +1,26 @@
+import zipfile
+from pathlib import Path
+
+from tools.build_deployment_package import build_package
+
+
+def test_deployment_package_contains_only_deployment_files(tmp_path: Path) -> None:
+    archive = build_package("0.1.0-pre.1", f"sha256:{'a' * 64}", tmp_path)
+
+    with zipfile.ZipFile(archive) as package:
+        names = package.namelist()
+        root = "plc-hiccup-logger-v0.1.0-pre.1-deployment/"
+        assert f"{root}compose.release.yaml" in names
+        assert f"{root}.env.example" in names
+        assert f"{root}README-DEPLOYMENT.md" in names
+        assert f"{root}THIRD_PARTY_NOTICES.md" in names
+        assert f"{root}RELEASE-NOTES.md" in names
+        assert not any(
+            "/src/" in name or "/tests/" in name or "/private/" in name for name in names
+        )
+        assert not any(name.endswith(".env") for name in names)
+        compose = package.read(f"{root}compose.release.yaml").decode()
+        assert "ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1" in compose
+        assert "build:" not in compose
+        assert "5432:5432" not in compose
+        assert ":latest" not in compose

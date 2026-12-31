@@ -13,6 +13,5 @@ secrets
 credentials
 tests
 docs
-compliance
 htmlcov
 coverage.xml

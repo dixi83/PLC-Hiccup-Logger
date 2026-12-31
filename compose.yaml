@@ -29,6 +29,16 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from pathlib import Path; assert b's7_logger.acquisition.main' in Path('/proc/1/cmdline').read_bytes()"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
 
   web:
     build:

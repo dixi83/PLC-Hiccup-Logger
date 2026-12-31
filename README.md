@@ -117,6 +117,17 @@ remain defined in
 `docs/phase-1-implementation-plan.md`. Dependency lock, inventory, SBOM, and legal-review
 placeholders are described in `compliance/README.md`.
 
+## Release deployment
+
+The version-tagged release workflow publishes a non-`latest` application image for `web` and
+`poller`, while PostgreSQL remains a separately digest-pinned service. The source-free deployment
+archive is generated from `deploy/` and contains the release Compose file, environment template,
+operator guide, notices, license information, dependency inventory, and SBOM.
+
+Publishing is fail-closed: integration tests, dependency governance, the PLC read-only guard, image
+validation, and explicit legal approval must complete before GHCR or a GitHub Pre-release is
+published. See `deploy/README-DEPLOYMENT.md` for the operator procedure.
+
 ## Status
 
 The communication layer is implemented with a read-only factory, classic-S7 and synchronous

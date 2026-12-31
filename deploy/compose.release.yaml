@@ -1,0 +1,119 @@
+name: plc-hiccup-logger
+
+services:
+  poller:
+    image: "${S7_LOGGER_IMAGE:-ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1}"
+    command:
+      - python
+      - -m
+      - s7_logger.acquisition.main
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    environment:
+      S7_LOGGER_DATABASE_HOST: db
+      S7_LOGGER_DATABASE_PORT: "5432"
+      S7_LOGGER_DATABASE_NAME: "${POSTGRES_DB:-s7_logger}"
+      S7_LOGGER_DATABASE_USER: "${POSTGRES_USER:-s7_logger}"
+      S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
+    secrets:
+      - plc_credential_master_key
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from pathlib import Path; assert b's7_logger.acquisition.main' in Path('/proc/1/cmdline').read_bytes()"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  web:
+    image: "${S7_LOGGER_IMAGE:-ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    ports:
+      - "${S7_LOGGER_HTTP_PORT:-8000}:8000"
+    environment:
+      S7_LOGGER_DATABASE_HOST: db
+      S7_LOGGER_DATABASE_PORT: "5432"
+      S7_LOGGER_DATABASE_NAME: "${POSTGRES_DB:-s7_logger}"
+      S7_LOGGER_DATABASE_USER: "${POSTGRES_USER:-s7_logger}"
+      S7_LOGGER_DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: /run/secrets/plc_credential_master_key
+      S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_PREVIOUS:-}"
+    secrets:
+      - plc_credential_master_key
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-s7_logger}"
+      POSTGRES_USER: "${POSTGRES_USER:-s7_logger}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+    networks:
+      - backend
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  postgres_data:
+
+secrets:
+  plc_credential_master_key:
+    file: "${S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE:?Set S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE to a host key file}"

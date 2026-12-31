@@ -136,13 +136,30 @@ def validate_repository(root: Path) -> list[str]:
         if not isinstance(review, dict) or review.get("status") not in {
             "pending",
             "metadata-reviewed",
+            "approved",
         }:
             errors.append(f"dependency inventory has invalid legal review status for {name}")
-        elif (
-            review.get("status") == "metadata-reviewed"
-            and review.get("artifact_review") != "pending"
-        ):
-            errors.append(f"dependency inventory must keep artifact review pending for {name}")
+        elif review.get("status") in {"metadata-reviewed", "approved"} and review.get(
+            "artifact_review"
+        ) not in {"pending", "verified"}:
+            errors.append(f"dependency inventory has invalid artifact review for {name}")
+        elif review.get("status") == "approved" and review.get("artifact_review") != "verified":
+            errors.append(f"approved dependency must have verified artifact review for {name}")
+
+    inventory_status = inventory.get("status")
+    if inventory_status not in {"placeholder-not-release-approved", "release-approved"}:
+        errors.append("dependency inventory has invalid release status")
+    elif inventory_status == "release-approved":
+        for package in inventory_packages:
+            if (
+                isinstance(package, dict)
+                and package.get("scope", "").startswith("runtime")
+                and package.get("license_review", {}).get("status") != "approved"
+            ):
+                errors.append(
+                    f"release-approved inventory requires approved runtime review for "
+                    f"{package.get('name')}"
+                )
 
     if inventoried != locked:
         missing = sorted(set(locked) - set(inventoried))

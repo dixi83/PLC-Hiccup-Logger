@@ -75,6 +75,21 @@ def test_sbom_components_must_match_lock(tmp_path: Path) -> None:
     assert any("SBOM does not exactly match" in error for error in errors)
 
 
+def test_release_approved_inventory_requires_verified_runtime_review(tmp_path: Path) -> None:
+    _copy_governance_files(tmp_path)
+    inventory_path = tmp_path / "compliance" / "dependency-inventory.json"
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    inventory["status"] = "release-approved"
+    inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+
+    errors = validate_repository(tmp_path)
+
+    assert any(
+        "release-approved inventory requires approved runtime review" in error
+        for error in errors
+    )
+
+
 @pytest.mark.parametrize("invalid_scope", ["runtime", "transitive", "", None])
 def test_inventory_rejects_invalid_scope(tmp_path: Path, invalid_scope: object) -> None:
     _copy_governance_files(tmp_path)

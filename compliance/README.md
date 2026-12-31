@@ -25,3 +25,12 @@ The checker currently verifies:
 The checker does not establish package ownership, maintenance status, license compatibility, or
 platform support. Those primary-source reviews remain mandatory before adding or upgrading a
 dependency.
+
+The release workflow additionally runs `tools.check_release_readiness`. It refuses publication
+until:
+
+- `S7_LOGGER_RELEASE_APPROVAL` is explicitly `true`;
+- the inventory status is `release-approved`;
+- every runtime dependency has `status: approved` and `artifact_review: verified`;
+- the application license no longer contains draft placeholders; and
+- `THIRD_PARTY_NOTICES.md` no longer states that reviews or notices are pending.
