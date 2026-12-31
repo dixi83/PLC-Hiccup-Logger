@@ -31,6 +31,17 @@ def test_release_accepts_only_valid_version_tags(tmp_path: Path) -> None:
     ]
 
 
+def test_release_validation_creates_secret_relative_to_release_compose() -> None:
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github" / "workflows" / "publish-release.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "mkdir -p deploy/secrets" in workflow
+    assert "base64 > deploy/secrets/plc-credential-master-key" in workflow
+    assert "base64 > secrets/plc-credential-master-key" not in workflow
+
+
 def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     _copy_release_files(root, tmp_path)

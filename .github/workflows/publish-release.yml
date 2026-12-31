@@ -108,10 +108,10 @@ jobs:
           S7_LOGGER_CREDENTIAL_MASTER_KEY_FILE: ./secrets/plc-credential-master-key
           S7_LOGGER_IMAGE: ${{ steps.release-version.outputs.version_tag }}
         run: |
-          mkdir -p secrets
-          head -c 32 /dev/urandom | base64 > secrets/plc-credential-master-key
-          sudo chown 10001:10001 secrets/plc-credential-master-key
-          sudo chmod 400 secrets/plc-credential-master-key
+          mkdir -p deploy/secrets
+          head -c 32 /dev/urandom | base64 > deploy/secrets/plc-credential-master-key
+          sudo chown 10001:10001 deploy/secrets/plc-credential-master-key
+          sudo chmod 400 deploy/secrets/plc-credential-master-key
           docker image inspect "$S7_LOGGER_IMAGE" \
             --format '{{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.Architecture}} {{.Config.User}}' \
             | grep -q 'github.com/dixi83/PLC-Hiccup-Logger ${{ steps.release-version.outputs.version }} ${{ github.sha }} amd64 10001:10001'
