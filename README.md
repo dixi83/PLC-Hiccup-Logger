@@ -124,5 +124,6 @@ symbolic drivers. S7-400 and S7-1500 have the practical CPU evidence recorded in
 `docs/hardware-test-results.md`; S7-300 and S7-1200 are open and software-tested. The backend now
 includes administrator authentication, the configuration API/UI, encrypted PLC credentials,
 global RUN/STOP, independent polling, bounded reconnect, crash recovery, graph metadata, and
-PostgreSQL measurement persistence. Realtime/historical chart rendering and disk warning
-automation remain out of scope for this step.
+PostgreSQL measurement persistence. RUN and STOP visualization now uses the configured graphs,
+authenticated WebSocket updates, bounded HTTP history filtering, central range/zoom controls, and
+Chart.js step/gap rendering. Disk warning automation remains a later task.

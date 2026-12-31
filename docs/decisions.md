@@ -35,6 +35,9 @@ This document records confirmed decisions so that implementation tasks do not re
 | DEC-029 | A poller restart defaults to STOP and marks stale running sessions interrupted. | Confirmed | Before serving control requests, recovery closes open sessions, disconnects operational status, and sets the desired global state to STOP. Polling resumes only after a new RUN request. |
 | DEC-030 | A measurement-storage failure is a global logger fault. | Confirmed | Workers stop, the active session closes as ERROR, control returns to STOP, and no success-shaped fallback is emitted. |
 | DEC-031 | Persist PLC passwords with versioned AES-256-GCM envelopes and an external 32-byte master key. | Confirmed for Phase 1 | Each envelope binds the connection UUID as authenticated data and includes a non-secret key fingerprint. The current key comes from `S7_LOGGER_CREDENTIAL_MASTER_KEY` or `_FILE`; an optional previous key allows controlled rotation. The poller re-encrypts previous-key values after a successful decrypt. Missing, malformed, unknown-key, or unauthenticated data fails closed. |
+| DEC-032 | Use authenticated WebSockets for RUN updates and authenticated filtered HTTP for history. | Confirmed for V1 visualization | WebSocket reconnects resume from a measurement-ID cursor. No second message broker or polling inside the browser is required. |
+| DEC-033 | Apply bounded query-time downsampling while retaining every raw measurement. | Confirmed for V1 visualization | PostgreSQL selects bucket endpoints/extrema plus BOOL and quality transitions. This is a presentation response, not retention deletion or an automatic summary store. |
+| DEC-034 | Bundle Chart.js 4.5.1 with the web application instead of using a CDN. | Confirmed | The exact MIT asset and license are retained in the repository; isolated deployments remain functional without internet access. |
 
 ## Change control
 

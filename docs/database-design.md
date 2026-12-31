@@ -186,6 +186,16 @@ This estimate excludes indexes, row overhead, WAL, backups, and metadata. Actual
 
 Avoid indexing every measurement column. Select indexes after query profiling.
 
+The chart history path adds no migration or index. It uses the existing
+`(session_id, tag_id, observed_at)` index for time-filtered access. PostgreSQL applies bounded
+query-time bucket sampling after filtering. It preserves bucket endpoints, extrema, BOOL
+transitions, and quality transitions where the configured point budget permits; raw rows remain
+unchanged. The existing BRIN and tag/time indexes continue to serve append/recent-read workloads.
+
+The realtime path uses monotonically increasing measurement IDs after the initial authenticated
+range load. Each message is capped, and a global session cursor advances even when a requested
+tag has no new sample.
+
 ## 7. Schema migrations
 
 - Alembic 1.20.1 manages versioned schema changes through SQLAlchemy and the pure-Python `pg8000`

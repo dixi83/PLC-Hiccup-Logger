@@ -20,7 +20,7 @@
 | S7-300/400 driver | `python-snap7` | Classic S7 protocol; read-only adapter only |
 | S7-1200/1500 driver | `s7commplus` | S7CommPlus symbolic access only; no PUT/GET fallback |
 | Frontend | HTML/CSS/JavaScript | English user interface |
-| Charts | Chart.js, subject to license review | Time-series charts and step rendering for BOOL |
+| Charts | Chart.js 4.5.1 | Vendored MIT time-series renderer with step rendering for BOOL |
 | Relational storage | PostgreSQL | Configuration, users, sessions, metadata |
 | Schema migrations | Alembic + SQLAlchemy Core + pg8000 | Versioned PostgreSQL metadata migrations |
 | Measurement storage | PostgreSQL partitioned measurement table initially | Benchmark before production; storage design may be refined in Phase 1/2 |
@@ -100,7 +100,8 @@ It must consume only validated settings and safe, redacted settings metadata.
 
 The implemented configuration interface is server-delivered HTML/CSS/JavaScript calling an
 authenticated JSON API. It manages PLCs, tags, graphs, status, sessions, and global RUN/STOP.
-Realtime and historical chart rendering remains a separate implementation phase.
+The implemented visualization interface uses the configured graph metadata directly. Chart.js
+4.5.1 is vendored and served by FastAPI, allowing offline operation without a CDN.
 
 ### 4.2 Acquisition coordinator
 
@@ -193,6 +194,10 @@ There is one global logging session at a time in V1.
 - Refresh live chart data from the backend using WebSockets or Server-Sent Events.
 - Available time windows: 1h, 30m, 10m, 1m.
 - Keep the selected window independent from the PLC polling interval.
+- Read a bounded initial range over HTTP, then consume authenticated WebSocket batches using
+  measurement IDs as reconnect cursors. IDs prevent duplicate points after reconnect.
+- Bound WebSocket messages and browser point sets; update Chart.js without page reloads or
+  animations.
 
 ### STOP mode
 
@@ -202,6 +207,13 @@ There is one global logging session at a time in V1.
 - Do not duplicate 24h with a separate 1d option.
 - Provide horizontal navigation when the selected window is shorter than the session duration.
 - Show missing data/quality gaps clearly.
+
+Historical reads filter by session, UTC start/end, and requested graph tag IDs. PostgreSQL
+window functions select bucket endpoints and extrema plus BOOL/quality transitions. A hard result
+cap prevents unbounded browser payloads. This is query-time visualization sampling only; the raw
+append-only table is not changed. The query does not create a second measurement store, and the
+existing session/tag/time index is used before sorting the requested range. SQLite fallback logic
+is retained only for the lightweight test harness.
 
 ## 9. Scalability and measurement volume
 

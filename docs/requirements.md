@@ -164,7 +164,24 @@ The historical view provides:
 - The GUI should indicate whether the host reports time synchronization status when that information is available to the deployment.
 - The logger must continue operating on an isolated network with no internet; NTP is not a runtime dependency.
 
-### 4.8 Authentication
+Chart API timestamps remain timezone-aware UTC values. The browser converts them to local time
+only at presentation time. Range handles and WebSocket cursors use absolute instants rather than
+local wall-clock strings, so daylight-saving transitions do not change the selected duration.
+
+### 4.8 Measurement visualization
+
+- RUN uses all configured graphs and the configured graph/tag series colors.
+- RUN offers `1h`, `30m`, `10m`, and `1m` moving windows without full-page refreshes.
+- Historical STOP mode offers `Complete`, `24h`, `12h`, `1h`, `30m`, `10m`, and `1m`.
+- A central pair of start/end handles controls every historical graph. Horizontal navigation
+  preserves the selected duration.
+- Historical responses and realtime messages are authenticated and bounded.
+- `GOOD` values are plotted; failed qualities carry `NULL` and create chart gaps. BOOL values are
+  stepped, and missing or bad values are never rendered as zero.
+- Realtime and historical chart payloads are bounded independently from the indefinite raw-data
+  retention policy. Query-time sampling does not alter or delete measurements.
+
+### 4.9 Authentication
 
 V1 has one local administrator account only.
 

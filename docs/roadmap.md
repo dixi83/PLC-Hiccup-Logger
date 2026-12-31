@@ -102,7 +102,8 @@ Build a reliable background acquisition engine with global RUN/STOP and durable 
 The initial implementation now provides the coordinator, per-PLC workers, global persisted
 RUN/STOP control, retry, crash recovery, advisory-lock ownership, append-only measurements,
 PostgreSQL tests, and a 100-tag/one-second batch benchmark. Partition maintenance, production
-volume growth, disk warnings, and GUI history queries remain later tasks.
+volume growth and disk warnings remain later tasks. Visualization history queries now use
+bounded query-time sampling over the existing measurement schema.
 
 ### Phase exit
 
@@ -152,6 +153,11 @@ Deliver the complete English-language operator interface and deployment-ready V1
 - The application can be deployed from documented steps on Linux using Docker Compose.
 - Third-party notices and application license are included.
 - Final read-only safety review passes.
+
+The Phase 3 visualization implementation now provides RUN WebSocket charts, selectable live
+windows, synchronized historical range handles, zoom/navigation controls, quality gaps, BOOL
+steps, local-time presentation, stale-data indication, and server-filtered downsampling without
+changing raw retention. About/licenses UI and final release hardening remain later release work.
 
 ## Future scope — not part of V1
 
