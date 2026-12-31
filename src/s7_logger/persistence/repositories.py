@@ -83,18 +83,32 @@ ranked AS (
         bucket_order AS (PARTITION BY tag_id, bucket ORDER BY observed_at, id),
         bucket_values AS (PARTITION BY tag_id, bucket)
 ),
+extrema_ranked AS (
+    SELECT
+        ranked.*,
+        ROW_NUMBER() OVER (
+            PARTITION BY tag_id, bucket
+            ORDER BY (value_numeric IS DISTINCT FROM minimum_value), observed_at, id
+        ) AS minimum_rank,
+        ROW_NUMBER() OVER (
+            PARTITION BY tag_id, bucket
+            ORDER BY (value_numeric IS DISTINCT FROM maximum_value), observed_at, id
+        ) AS maximum_rank
+    FROM ranked
+),
 selected AS (
     SELECT
         id, observed_at, tag_id, value_numeric, quality,
         diagnostic_code, diagnostic_detail, raw_count
-    FROM ranked
+    FROM extrema_ranked
     WHERE first_in_bucket = 1
        OR last_in_bucket = 1
        OR (data_type = 'BOOL'
            AND value_numeric IS DISTINCT FROM previous_value)
        OR quality IS DISTINCT FROM previous_quality
-       OR (value_numeric IS NOT NULL
-           AND (value_numeric = minimum_value OR value_numeric = maximum_value))
+       OR (data_type <> 'BOOL'
+           AND value_numeric IS NOT NULL
+           AND (minimum_rank = 1 OR maximum_rank = 1))
 ),
 bounded AS (
     SELECT
