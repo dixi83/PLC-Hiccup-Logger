@@ -38,6 +38,7 @@ This document records confirmed decisions so that implementation tasks do not re
 | DEC-032 | Use authenticated WebSockets for RUN updates and authenticated filtered HTTP for history. | Confirmed for V1 visualization | WebSocket reconnects resume from a measurement-ID cursor. No second message broker or polling inside the browser is required. |
 | DEC-033 | Apply bounded query-time downsampling while retaining every raw measurement. | Confirmed for V1 visualization | PostgreSQL selects bucket endpoints/extrema plus BOOL and quality transitions. This is a presentation response, not retention deletion or an automatic summary store. |
 | DEC-034 | Bundle Chart.js 4.5.1 with the web application instead of using a CDN. | Confirmed | The exact MIT asset and license are retained in the repository; isolated deployments remain functional without internet access. |
+| DEC-035 | Treat an explicitly pushed valid release-version tag as release publication approval. | Confirmed | No separate GitHub Actions approval variable is required. The release workflow still performs tag validation, full CI, governance, safety, image, installation, and artifact checks before publication. |
 
 ## Change control
 

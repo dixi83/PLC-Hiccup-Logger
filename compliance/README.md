@@ -30,8 +30,10 @@ uv run python -m tools.sync_dependency_licenses
 The release workflow additionally runs `tools.check_release_readiness`. It refuses publication
 until:
 
-- `S7_LOGGER_RELEASE_APPROVAL` is explicitly `true`;
 - the inventory status is `release-approved`;
 - every locked dependency has `status: approved` and `artifact_review: verified`;
 - the definitive project license and attribution files are present; and
 - `THIRD_PARTY_NOTICES.md` no longer states that reviews or notices are pending.
+
+An explicitly created and pushed valid version tag is the release approval. Invalid version tags
+are rejected by the release-readiness gate.

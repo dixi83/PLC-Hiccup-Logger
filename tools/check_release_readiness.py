@@ -1,4 +1,4 @@
-"""Fail closed unless finalized licensing and manual release approval are complete."""
+"""Fail closed unless licensing and release records are complete."""
 
 from __future__ import annotations
 
@@ -11,12 +11,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^v(?P<version>\d+\.\d+\.\d+(?:-pre\.\d+)?)$")
 
 
-def is_release_approved(value: str) -> bool:
-    """Return whether the release approval has the exact required value."""
-    return value == "true"
-
-
-def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
+def validate_repository(root: Path, tag: str) -> list[str]:
     """Return release blockers for the repository at *root*."""
     errors: list[str] = []
     match = VERSION_PATTERN.fullmatch(tag)
@@ -72,15 +67,12 @@ def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
     ):
         errors.append("NOTICE does not preserve the original source")
 
-    if not approved:
-        errors.append("S7_LOGGER_RELEASE_APPROVAL is not set to true")
     return errors
 
 
 def main() -> int:
     tag = os.environ.get("S7_LOGGER_RELEASE_TAG", "")
-    approved = is_release_approved(os.environ.get("S7_LOGGER_RELEASE_APPROVAL", ""))
-    errors = validate_repository(REPOSITORY_ROOT, tag, approved)
+    errors = validate_repository(REPOSITORY_ROOT, tag)
     if errors:
         print("Release readiness check failed:")
         for error in errors:

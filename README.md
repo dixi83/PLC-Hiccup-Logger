@@ -264,10 +264,11 @@ curl --fail http://127.0.0.1:8000/health
 Open `http://127.0.0.1:8000/`, sign in with `admin` / `admin`, and complete the forced password
 change. Keep the deployment on an internal network; PostgreSQL is not published to the host.
 
-Publishing is fail-closed: integration tests, dependency governance, the PLC read-only guard, image
-validation, and explicit `S7_LOGGER_RELEASE_APPROVAL=true` must complete before GHCR or a GitHub
-Pre-release is published. The application-license decision and dependency review are complete and
-recorded. See `deploy/README-DEPLOYMENT.md` for the operator procedure.
+Publishing is fail-closed: integration tests, dependency governance, the PLC read-only guard,
+valid-version-tag readiness, and image validation must complete before GHCR or a GitHub Pre-release
+is published. Explicitly creating and pushing the version tag is the release approval. The
+application-license decision and dependency review are complete and recorded. See
+`deploy/README-DEPLOYMENT.md` for the operator procedure.
 
 ## Status
 

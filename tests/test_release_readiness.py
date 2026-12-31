@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from tools.check_release_readiness import is_release_approved, validate_repository
+from tools.check_release_readiness import validate_repository
 
 
 def _copy_release_files(source: Path, target: Path) -> None:
@@ -17,35 +17,18 @@ def _copy_release_files(source: Path, target: Path) -> None:
         destination.write_bytes((source / relative_path).read_bytes())
 
 
-def test_current_repository_fails_closed_without_manual_approval(tmp_path: Path) -> None:
+def test_release_accepts_only_valid_version_tags(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     _copy_release_files(root, tmp_path)
 
-    errors = validate_repository(tmp_path, "v0.1.0-pre.1", approved=False)
+    assert validate_repository(tmp_path, "v0.1.0-pre.1") == []
+    assert validate_repository(tmp_path, "v0.1.0") == []
 
-    assert "S7_LOGGER_RELEASE_APPROVAL is not set to true" in errors
-    assert errors == ["S7_LOGGER_RELEASE_APPROVAL is not set to true"]
-
-
-def test_release_approval_requires_exact_true_value() -> None:
-    assert is_release_approved("true")
-    assert not is_release_approved("")
-    assert not is_release_approved("TRUE")
-    assert not is_release_approved("True")
-    assert not is_release_approved("false")
-    assert not is_release_approved("1")
-
-
-def test_release_workflow_uses_the_release_approval_variable() -> None:
-    workflow_path = (
-        Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-release.yml"
-    )
-    workflow = workflow_path.read_text(encoding="utf-8")
-
-    expected_mapping = (
-        "S7_LOGGER_RELEASE_APPROVAL: ${{ vars.S7_LOGGER_RELEASE_APPROVAL }}"
-    )
-    assert expected_mapping in workflow
+    assert validate_repository(tmp_path, "0.1.0") == ["invalid release tag: '0.1.0'"]
+    assert validate_repository(tmp_path, "v0.1") == ["invalid release tag: 'v0.1'"]
+    assert validate_repository(tmp_path, "v0.1.0-beta.1") == [
+        "invalid release tag: 'v0.1.0-beta.1'"
+    ]
 
 
 def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
@@ -60,7 +43,7 @@ def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
             package["license_review"]["artifact_review"] = "verified"
     inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
 
-    errors = validate_repository(tmp_path, "v0.1.0-pre.1", approved=True)
+    errors = validate_repository(tmp_path, "v0.1.0-pre.1")
 
     assert not any("runtime dependency review is incomplete" in error for error in errors)
     assert not any("LICENSE" in error or "NOTICE" in error for error in errors)
