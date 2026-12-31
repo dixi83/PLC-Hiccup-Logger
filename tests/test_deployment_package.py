@@ -14,6 +14,8 @@ def test_deployment_package_contains_only_deployment_files(tmp_path: Path) -> No
         assert f"{root}.env.example" in names
         assert f"{root}README-DEPLOYMENT.md" in names
         assert f"{root}THIRD_PARTY_NOTICES.md" in names
+        assert f"{root}LICENSE" in names
+        assert f"{root}NOTICE" in names
         assert f"{root}RELEASE-NOTES.md" in names
         assert not any(
             "/src/" in name or "/tests/" in name or "/private/" in name for name in names

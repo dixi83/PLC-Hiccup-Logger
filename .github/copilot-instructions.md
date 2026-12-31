@@ -75,8 +75,8 @@ Refer to `docs/requirements.md` for the detailed requirement IDs.
 
 ## 6. Licensing and attribution
 
-- The application's own license is intended to permit internal commercial use while prohibiting sale, resale, redistribution, and sublicensing of the application.
-- This is a proprietary/restricted-use application license, not an OSI open-source license.
+- The application's project-owned code and documentation use Apache License 2.0 with Commons Clause 1.0. This is Source Available, not unrestricted OSI Open Source.
+- Preserve the exact Commons Clause definition of "Sell"; do not expand it into a general ban on commercial internal use, modification, forks, or added-value products.
 - Preserve all third-party license texts, copyright notices, author credits, and source links required by dependency licenses.
 - Maintain `THIRD_PARTY_NOTICES.md` and update it whenever a dependency is added, removed, or upgraded.
 - Before adding a dependency, verify its current license, transitive dependencies, maintenance status, platform support, and compatibility. Record the exact version and source URL.

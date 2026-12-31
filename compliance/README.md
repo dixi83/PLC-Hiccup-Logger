@@ -1,7 +1,6 @@
-# Dependency Governance Placeholders
+# Dependency Governance
 
-This directory establishes the Phase 1 governance baseline. It is not a release-ready SBOM or a
-completed legal approval.
+This directory contains the dependency governance records for the current release.
 
 - `dependency-inventory.json` mirrors the exact third-party packages in `uv.lock`.
 - `licenses/` is reserved for required third-party license texts and bundled notices.
@@ -19,18 +18,20 @@ The checker currently verifies:
 - every locked third-party package is represented exactly in the inventory;
 - runtime dependencies in `pyproject.toml` use an exact `==` pin and match the lock;
 - direct dependencies have an exact version record in `THIRD_PARTY_NOTICES.md`;
-- inventory records distinguish metadata review from the artifact/legal review still pending for
-  task 22.
+- approved runtime records reference copied license or notice files from the exact installed
+  artifacts.
 
-The checker does not establish package ownership, maintenance status, license compatibility, or
-platform support. Those primary-source reviews remain mandatory before adding or upgrading a
-dependency.
+Regenerate the exact dependency license bundle before approving a dependency change:
+
+```bash
+uv run python -m tools.sync_dependency_licenses
+```
 
 The release workflow additionally runs `tools.check_release_readiness`. It refuses publication
 until:
 
 - `S7_LOGGER_RELEASE_APPROVAL` is explicitly `true`;
 - the inventory status is `release-approved`;
-- every runtime dependency has `status: approved` and `artifact_review: verified`;
-- the application license no longer contains draft placeholders; and
+- every locked dependency has `status: approved` and `artifact_review: verified`;
+- the definitive project license and attribution files are present; and
 - `THIRD_PARTY_NOTICES.md` no longer states that reviews or notices are pending.

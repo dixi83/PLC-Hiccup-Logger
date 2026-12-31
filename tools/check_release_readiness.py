@@ -1,4 +1,4 @@
-"""Fail closed unless legal and dependency approval are explicitly complete."""
+"""Fail closed unless finalized licensing and manual release approval are complete."""
 
 from __future__ import annotations
 
@@ -32,8 +32,6 @@ def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
     if inventory.get("status") != "release-approved":
         errors.append("dependency inventory is not marked release-approved")
     for package in inventory.get("packages", []):
-        if not package.get("scope", "").startswith("runtime"):
-            continue
         review = package.get("license_review", {})
         if review.get("status") != "approved" or review.get("artifact_review") != "verified":
             errors.append(f"runtime dependency review is incomplete: {package.get('name')}")
@@ -42,10 +40,32 @@ def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
     if "review pending" in notices.lower() or "notices remain pending" in notices.lower():
         errors.append("THIRD_PARTY_NOTICES.md still contains pending review statements")
 
-    license_text = (root / "LICENSE-DRAFT.md").read_text(encoding="utf-8")
-    for placeholder in ("DRAFT ONLY", "[YEAR]", "[RIGHTS HOLDER]"):
-        if placeholder in license_text:
-            errors.append(f"application license still contains {placeholder!r}")
+    try:
+        license_text = (root / "LICENSE").read_text(encoding="utf-8")
+    except OSError:
+        errors.append("LICENSE is missing")
+        license_text = ""
+    required_license_text = (
+        "Apache License\nVersion 2.0, January 2004",
+        "“Commons Clause” License Condition v1.0",
+        "Software: PLC-Hiccup-Logger",
+        "License: Apache License 2.0",
+        "Licensor: Dixi83",
+        "https://github.com/dixi83/PLC-Hiccup-Logger",
+    )
+    for required in required_license_text:
+        if required not in license_text:
+            errors.append(f"LICENSE is missing {required!r}")
+
+    try:
+        notice_text = (root / "NOTICE").read_text(encoding="utf-8")
+    except OSError:
+        errors.append("NOTICE is missing")
+        notice_text = ""
+    if "Original source:" not in notice_text or (
+        "https://github.com/dixi83/PLC-Hiccup-Logger" not in notice_text
+    ):
+        errors.append("NOTICE does not preserve the original source")
 
     if not approved:
         errors.append("S7_LOGGER_RELEASE_APPROVAL is not set to true")

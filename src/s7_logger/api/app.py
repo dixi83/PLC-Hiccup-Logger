@@ -22,7 +22,7 @@ from fastapi import (
     status,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -77,6 +77,7 @@ _MAX_LOGIN_FAILURES = 5
 _UI_PATH = Path(__file__).resolve().parent / "index.html"
 _CHART_PATH = Path(__file__).resolve().parent / "vendor" / "chart.umd.min.js"
 _CHART_APP_PATH = Path(__file__).resolve().parent / "chart-app.js"
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _REALTIME_POLL_SECONDS = 0.5
 
 
@@ -189,6 +190,24 @@ def create_app(
             _CHART_APP_PATH,
             media_type="text/javascript",
             headers={"Cache-Control": "no-cache"},
+        )
+
+    @application.get("/license", response_class=PlainTextResponse, tags=["licenses"])
+    async def project_license() -> PlainTextResponse:
+        return PlainTextResponse((_PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8"))
+
+    @application.get("/notice", response_class=PlainTextResponse, tags=["licenses"])
+    async def project_notice() -> PlainTextResponse:
+        return PlainTextResponse((_PROJECT_ROOT / "NOTICE").read_text(encoding="utf-8"))
+
+    @application.get(
+        "/third-party-notices",
+        response_class=PlainTextResponse,
+        tags=["licenses"],
+    )
+    async def third_party_notices() -> PlainTextResponse:
+        return PlainTextResponse(
+            (_PROJECT_ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
         )
 
     @application.post("/api/auth/login", tags=["authentication"])

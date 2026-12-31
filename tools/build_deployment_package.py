@@ -36,7 +36,8 @@ def build_package(version: str, digest: str, output_directory: Path) -> Path:
             "deploy/.env.example": ".env.example",
             "deploy/README-DEPLOYMENT.md": "README-DEPLOYMENT.md",
             "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
-            "LICENSE-DRAFT.md": "LICENSE-DRAFT.md",
+            "LICENSE": "LICENSE",
+            "NOTICE": "NOTICE",
             "compliance/sbom/plc-hiccup-logger.cdx.json": (
                 "compliance/sbom/plc-hiccup-logger.cdx.json"
             ),

@@ -330,8 +330,8 @@ Before a version is pinned:
    - S7CommPlusDriver-derived notice and LGPL-3.0-or-later text for bundled dictionaries;
    - any additional vendored data, fonts, or templates.
 6. Review direct and transitive licenses with an SBOM or equivalent inventory.
-7. Obtain project-owner confirmation if any dependency license conflicts with the intended
-   proprietary/restricted distribution model.
+7. Obtain project-owner confirmation if any dependency license conflicts with the project-owned
+   Source Available – Apache 2.0 with Commons Clause 1.0 distribution model.
 8. Update `THIRD_PARTY_NOTICES.md` and package all required texts/notices before a release.
 9. Re-run the review on every dependency or base-image change.
 
@@ -547,8 +547,8 @@ The following cannot be invented by implementation:
    hardware/concurrency spike.
 8. Whether Phase 1's basic configuration API is JSON-only development tooling or needs a minimal
    authenticated development UI.
-9. Application rights-holder, license wording, contractor/affiliate rights, and legal review
-    required before release.
+9. The application license and dependency artifact review are resolved by DEC-018, `LICENSE`,
+   `NOTICE`, and the release-approved dependency inventory.
 10. Whether an F-series deployment contains active safety-related functions requires the owner's
     separate safety assessment even though the application only reads.
 

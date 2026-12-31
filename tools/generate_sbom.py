@@ -80,6 +80,20 @@ def generate(root: Path = REPOSITORY_ROOT) -> dict[str, Any]:
                 "type": "application",
                 "name": "plc-hiccup-logger",
                 "version": "0.1.0",
+                "properties": [
+                    {
+                        "name": "plc-hiccup-logger:project-license",
+                        "value": "Apache-2.0 WITH Commons-Clause-1.0",
+                    },
+                    {
+                        "name": "plc-hiccup-logger:project-license-description",
+                        "value": "Source Available - Apache 2.0 with Commons Clause 1.0",
+                    },
+                    {
+                        "name": "plc-hiccup-logger:original-source",
+                        "value": "https://github.com/dixi83/PLC-Hiccup-Logger",
+                    },
+                ],
             }
         },
         "components": sorted(components, key=lambda component: str(component["name"])),

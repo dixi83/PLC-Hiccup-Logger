@@ -1,24 +1,31 @@
 # Licensing and Attribution Policy
 
-**Status:** Requirements agreed; final legal text requires review
+**Status:** Confirmed project licensing decision
 
-## 1. Application license intent
+## 1. Application license
 
-The application is intended to be distributed under a proprietary/restricted-use license that:
+PLC-Hiccup-Logger is **Source Available – Apache 2.0 with Commons Clause 1.0**.
+The definitive terms are in `LICENSE`; attribution is in `NOTICE`.
 
-- permits internal use in commercial operations;
-- permits installation and operation by the licensed organization for its own internal monitoring purposes;
-- prohibits selling or reselling the application;
-- prohibits redistribution, sublicensing, or making the application available as a third-party service unless separately authorized in writing;
-- requires preservation of the application's own attribution and all third-party attribution notices.
+Under Apache 2.0 and the Commons Clause:
 
-This is not an OSI-approved open-source license. Access to source code, if provided, does not by itself grant rights to redistribute or resell it.
+- free use and commercial internal use are allowed;
+- the source may be viewed, modified, forked, and redistributed under the applicable terms;
+- the Software itself may not be sold as defined by the Commons Clause;
+- nearly unchanged resale or sale under another name is not allowed;
+- a larger product or service with independent, substantial added value is not automatically
+  prohibited;
+- commercial hosting or consulting is prohibited only where the official Commons Clause
+  definition of "Sell" is met.
 
-A draft outline is provided in `LICENSE-DRAFT.md`. Replace the rights-holder placeholder and obtain legal review before using it as an enforceable license.
+This is not OSI Open Source. Do not describe the application as unrestricted or unqualified
+Open Source. All further distributions and modified versions must preserve the license and the
+original-source attribution.
 
 ## 2. Third-party components
 
-Each third-party dependency is governed by its own license. The application's restricted-use terms do not override those licenses.
+Each third-party dependency is governed by its own license. The Commons Clause applies only to
+project-owned code and documentation and does not change or replace any dependency license.
 
 Before adding or upgrading a dependency:
 
@@ -31,9 +38,11 @@ Before adding or upgrading a dependency:
 
 Do not rely only on a package registry's short license label where the upstream project includes additional notices or bundled third-party material.
 
-## 3. Initial candidate dependencies
+## 3. Dependency scope
 
-These are candidates, not a frozen dependency lock. Verify the exact version and complete license bundle when they are selected for implementation.
+The implemented release uses the exact versions in `uv.lock`, the dependency inventory, and the
+CycloneDX SBOM. The complete license/notice files from the installed runtime artifacts are copied
+to `compliance/licenses/packages/`.
 
 | Component | Purpose | Initial source | License notes |
 |---|---|---|---|
@@ -59,17 +68,26 @@ Provide an **About / Licenses** page containing:
 
 Ship the same information in `THIRD_PARTY_NOTICES.md` and preserve full license texts in a suitable `licenses/` directory when required.
 
-## 5. Source attribution versus source-code disclosure
+## 5. Source attribution
 
-For this project, the confirmed requirement is attribution of authors, libraries, licenses, and source links. It does not mean that the application's own source code must be published. If source-code publication is later desired, treat it as a separate licensing decision.
+Every further distribution must preserve:
+
+- Project: PLC-Hiccup-Logger
+- Original source: https://github.com/dixi83/PLC-Hiccup-Logger
+- Copyright and attribution in `NOTICE`
+- the complete project `LICENSE`
+- third-party notices and license texts
+
+The in-application About / Licenses panel exposes the same project attribution and downloadable
+text.
 
 ## 6. Release checklist
 
 Before every release:
 
-- [ ] Generate or update a dependency inventory/SBOM.
-- [ ] Verify all direct and transitive dependency licenses.
-- [ ] Update `THIRD_PARTY_NOTICES.md`.
-- [ ] Include required license texts and notices in the release artifact.
-- [ ] Confirm the application's own restricted-use license is included.
-- [ ] Check that no dependency has been vendored or modified without preserving its required notices.
+- [x] Generate or update a dependency inventory/SBOM.
+- [x] Verify all direct and transitive runtime dependency licenses.
+- [x] Update `THIRD_PARTY_NOTICES.md`.
+- [x] Include required license texts and notices in the release artifact.
+- [x] Include the definitive project license.
+- [x] Check vendored assets for required notices.

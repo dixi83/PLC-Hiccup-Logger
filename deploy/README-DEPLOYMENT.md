@@ -140,5 +140,6 @@ changes a PLC.
   PLC-side permissions and network controls.
 
 This is a pre-release, not a production-approved general compatibility guarantee. Review the
-release notes, `THIRD_PARTY_NOTICES.md`, the SBOM, and the license information before deployment.
+release notes, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, the SBOM, and the license information
+before deployment. PLC-Hiccup-Logger is Source Available – Apache 2.0 with Commons Clause 1.0.
 Back up both the PostgreSQL volume and the credential master key under operator-managed policy.

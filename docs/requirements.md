@@ -226,7 +226,12 @@ successful sample. Poller restart defaults to STOP and marks an open session `IN
 
 ## 6. Licensing requirements
 
-The application's own license is intended to permit internal commercial operation while prohibiting sale, resale, redistribution, and sublicensing of the application. Third-party dependencies retain their own licenses. Required copyright notices, authors, license texts, and source links must be preserved.
+PLC-Hiccup-Logger project-owned code and documentation use Apache License 2.0 plus Commons Clause
+License Condition v1.0. Free and commercial internal use, source viewing, modification, forking,
+and free distribution are allowed under the applicable terms. The official Commons Clause
+definition of "Sell" restricts sale of the Software as a product whose value derives entirely or
+substantially from the Software's functionality. Third-party dependencies retain their own
+licenses. Required copyright notices, authors, license texts, and source links must be preserved.
 
 See `licensing.md` and `THIRD_PARTY_NOTICES.md`.
 

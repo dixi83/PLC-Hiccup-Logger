@@ -39,8 +39,22 @@ For S7-300/400, use the classic S7 protocol through `python-snap7`; do not confu
 - `docs/decisions.md` — confirmed decisions and items requiring validation.
 - `docs/open-items.md` — implementation-time questions that should not block documentation creation.
 - `COPILOT_START_PROMPT.md` — first prompt to give Copilot after adding these files to a repository.
-- `THIRD_PARTY_NOTICES.md` — initial attribution register to complete as dependencies are selected.
-- `LICENSE-DRAFT.md` — a draft outline for the application's own restricted-use license; not legal advice or a final legal instrument.
+- `LICENSE` — Apache License 2.0 plus Commons Clause License Condition v1.0.
+- `NOTICE` — project attribution and original-source notice.
+- `THIRD_PARTY_NOTICES.md` — third-party attribution register and reviewed dependency inventory.
+
+## License
+
+PLC-Hiccup-Logger is **Source Available – Apache 2.0 with Commons Clause 1.0**. Free use,
+commercial internal use, source viewing, modification, forking, and free redistribution are
+permitted under the license. The official Commons Clause "Sell" restriction prevents selling the
+software as a standalone product, selling substantially unchanged copies, or selling it under
+another name as the same product. A larger product with independent, substantial added value is
+not automatically restricted.
+
+See [LICENSE](LICENSE) and [NOTICE](NOTICE). The original source is
+https://github.com/dixi83/PLC-Hiccup-Logger. Third-party dependencies retain their own licenses and
+are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Development baseline
 
@@ -125,8 +139,9 @@ archive is generated from `deploy/` and contains the release Compose file, envir
 operator guide, notices, license information, dependency inventory, and SBOM.
 
 Publishing is fail-closed: integration tests, dependency governance, the PLC read-only guard, image
-validation, and explicit legal approval must complete before GHCR or a GitHub Pre-release is
-published. See `deploy/README-DEPLOYMENT.md` for the operator procedure.
+validation, and explicit `S7_LOGGER_RELEASE_APPROVAL=true` must complete before GHCR or a GitHub
+Pre-release is published. The application-license decision and dependency review are complete and
+recorded. See `deploy/README-DEPLOYMENT.md` for the operator procedure.
 
 ## Status
 

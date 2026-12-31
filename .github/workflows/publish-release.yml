@@ -30,10 +30,10 @@ jobs:
           test "$(git rev-parse "${TAG_NAME}^{commit}")" = "${GITHUB_SHA}"
           test -n "$(git tag --points-at "${GITHUB_SHA}")"
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
-      - name: Verify legal and dependency approval
+      - name: Verify finalized license and dependency records
         env:
           S7_LOGGER_RELEASE_TAG: ${{ github.ref_name }}
-          S7_LOGGER_RELEASE_APPROVAL: ${{ vars.RELEASE_LEGAL_APPROVAL }}
+          S7_LOGGER_RELEASE_APPROVAL: ${{ vars.RELEASE_MANUAL_APPROVAL }}
         run: |
           uv run python -m tools.check_dependency_governance
           uv run python -m tools.check_release_readiness

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "placeholder-not-release-approved",
+  "status": "release-approved",
   "frontend_vendored_assets": [
     {
       "name": "Chart.js",
@@ -30,10 +30,13 @@
       "version": "1.20.1",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/sqlalchemy/alembic",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/alembic-1.20.1/LICENSE"
+        ]
       }
     },
     {
@@ -41,10 +44,13 @@
       "version": "0.0.7",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/fastapi/annotated-doc",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/annotated-doc-0.0.7/LICENSE"
+        ]
       }
     },
     {
@@ -52,10 +58,13 @@
       "version": "1.5.1",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/wbond/asn1crypto",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/asn1crypto-1.5.1/LICENSE"
+        ]
       }
     },
     {
@@ -63,10 +72,13 @@
       "version": "0.9.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/annotated-types/annotated-types",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/annotated-types-0.9.0/LICENSE"
+        ]
       }
     },
     {
@@ -74,10 +86,13 @@
       "version": "4.17.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/agronholm/anyio",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/anyio-4.17.0/LICENSE"
+        ]
       }
     },
     {
@@ -85,10 +100,13 @@
       "version": "8.5.1",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/pallets/click/",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/click-8.5.1/LICENSE.txt"
+        ]
       }
     },
     {
@@ -96,50 +114,79 @@
       "version": "2.1.1",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT-0",
         "source": "https://github.com/python-cffi/cffi",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/cffi-2.1.1/LICENSE"
+        ]
       }
     },
     {
       "name": "colorama",
       "version": "0.4.6",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/colorama-0.4.6/LICENSE.txt"
+        ]
+      }
     },
     {
       "name": "cryptography",
       "version": "51.0.1",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "Apache-2.0 OR BSD-3-Clause",
         "source": "https://github.com/pyca/cryptography",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/cryptography-51.0.1/LICENSE",
+          "compliance/licenses/packages/cryptography-51.0.1/LICENSE.APACHE",
+          "compliance/licenses/packages/cryptography-51.0.1/LICENSE.BSD"
+        ]
       }
     },
     {
       "name": "iniconfig",
       "version": "2.3.1",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/iniconfig-2.3.1/LICENSE"
+        ]
+      }
     },
     {
       "name": "librt",
       "version": "0.17.0",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/librt-0.17.0/LICENSE"
+        ]
+      }
     },
     {
       "name": "mako",
       "version": "1.4.3",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/sqlalchemy/mako",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/mako-1.4.3/LICENSE"
+        ]
       }
     },
     {
@@ -147,33 +194,53 @@
       "version": "3.0.4",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/pallets/markupsafe",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/markupsafe-3.0.4/LICENSE.txt"
+        ]
       }
     },
     {
       "name": "mypy",
       "version": "1.20.2",
       "scope": "development-direct",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/mypy-1.20.2/LICENSE",
+          "compliance/licenses/packages/mypy-1.20.2/LICENSE",
+          "compliance/licenses/packages/mypy-1.20.2/LICENSE"
+        ]
+      }
     },
     {
       "name": "mypy-extensions",
       "version": "1.2.0",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/mypy-extensions-1.2.0/LICENSE"
+        ]
+      }
     },
     {
       "name": "fastapi",
       "version": "0.170.5",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/fastapi/fastapi",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/fastapi-0.170.5/LICENSE"
+        ]
       }
     },
     {
@@ -181,10 +248,13 @@
       "version": "0.16.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/python-hyper/h11",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/h11-0.16.0/LICENSE.txt"
+        ]
       }
     },
     {
@@ -192,10 +262,13 @@
       "version": "3.22",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/kjd/idna",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/idna-3.22/LICENSE.md"
+        ]
       }
     },
     {
@@ -203,10 +276,13 @@
       "version": "1.46.2",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "Apache-2.0",
         "source": "https://github.com/open-telemetry/opentelemetry-python",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/opentelemetry-api-1.46.2/LICENSE"
+        ]
       }
     },
     {
@@ -214,10 +290,13 @@
       "version": "2.14.4",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/pydantic/pydantic",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pydantic-2.14.4/LICENSE"
+        ]
       }
     },
     {
@@ -225,10 +304,13 @@
       "version": "2.50.5",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/pydantic/pydantic/tree/main/pydantic-core",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pydantic-core-2.50.5/LICENSE"
+        ]
       }
     },
     {
@@ -236,56 +318,93 @@
       "version": "1.31.8",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/tlocke/pg8000",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pg8000-1.31.8/LICENSE"
+        ]
       }
     },
     {
       "name": "packaging",
       "version": "26.4",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/packaging-26.4/LICENSE",
+          "compliance/licenses/packages/packaging-26.4/LICENSE.APACHE",
+          "compliance/licenses/packages/packaging-26.4/LICENSE.BSD"
+        ]
+      }
     },
     {
       "name": "pathspec",
       "version": "1.1.1",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pathspec-1.1.1/LICENSE"
+        ]
+      }
     },
     {
       "name": "pluggy",
       "version": "1.7.0",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pluggy-1.7.0/LICENSE"
+        ]
+      }
     },
     {
       "name": "pycparser",
       "version": "3.12",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/eliben/pycparser",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pycparser-3.12/LICENSE"
+        ]
       }
     },
     {
       "name": "pygments",
       "version": "2.21.1",
       "scope": "development-transitive",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pygments-2.21.1/AUTHORS",
+          "compliance/licenses/packages/pygments-2.21.1/LICENSE"
+        ]
+      }
     },
     {
       "name": "python-dateutil",
       "version": "4.0.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/dateutil/dateutil",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/python-dateutil-4.0.0/AUTHORS.md",
+          "compliance/licenses/packages/python-dateutil-4.0.0/LICENSE"
+        ]
       }
     },
     {
@@ -293,10 +412,13 @@
       "version": "3.9.1",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/gijzelaerr/python-snap7",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/python-snap7-3.9.1/LICENSE"
+        ]
       }
     },
     {
@@ -304,10 +426,13 @@
       "version": "1.5.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT-0",
         "source": "https://github.com/tlocke/scramp",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/scramp-1.5.0/LICENSE"
+        ]
       }
     },
     {
@@ -315,11 +440,20 @@
       "version": "0.11.0",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "additional_notices": "Bundled HarpoS7 MIT and zlib-dictionary LGPL-3.0-or-later notices preserved",
         "source": "https://github.com/gijzelaerr/s7commplus-python",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/s7commplus-0.11.0/LICENSE-HarpoS7",
+          "compliance/licenses/packages/s7commplus-0.11.0/NOTICE-S7CommPlusDriver",
+          "compliance/licenses/packages/s7commplus-0.11.0/LICENSE",
+          "compliance/licenses/packages/s7commplus-0.11.0/LICENSE-HarpoS7",
+          "compliance/licenses/s7commplus/COPYING",
+          "compliance/licenses/s7commplus/COPYING.LESSER",
+          "compliance/licenses/s7commplus/NOTICE-S7CommPlusDriver"
+        ]
       }
     },
     {
@@ -327,10 +461,14 @@
       "version": "2.1.10",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/sqlalchemy/sqlalchemy",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/sqlalchemy-2.1.10/AUTHORS",
+          "compliance/licenses/packages/sqlalchemy-2.1.10/LICENSE"
+        ]
       }
     },
     {
@@ -338,33 +476,52 @@
       "version": "1.11.2",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/Kludex/starlette",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/starlette-1.11.2/LICENSE.md"
+        ]
       }
     },
     {
       "name": "pytest",
       "version": "8.4.2",
       "scope": "development-direct",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/pytest-8.4.2/AUTHORS",
+          "compliance/licenses/packages/pytest-8.4.2/LICENSE"
+        ]
+      }
     },
     {
       "name": "ruff",
       "version": "0.17.8",
       "scope": "development-direct",
-      "license_review": { "status": "pending" }
+      "license_review": {
+        "status": "approved",
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/ruff-0.17.8/LICENSE"
+        ]
+      }
     },
     {
       "name": "typing-inspection",
       "version": "0.4.5",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "MIT",
         "source": "https://github.com/pydantic/typing-inspection",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/typing-inspection-0.4.5/LICENSE"
+        ]
       }
     },
     {
@@ -372,10 +529,14 @@
       "version": "2026.6",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "Apache-2.0",
         "source": "https://github.com/python/tzdata",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/tzdata-2026.6/LICENSE",
+          "compliance/licenses/packages/tzdata-2026.6/LICENSE_APACHE"
+        ]
       }
     },
     {
@@ -383,10 +544,13 @@
       "version": "4.16.0",
       "scope": "runtime-transitive",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "PSF-2.0",
         "source": "https://github.com/python/typing_extensions",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/typing-extensions-4.16.0/LICENSE"
+        ]
       }
     },
     {
@@ -394,10 +558,13 @@
       "version": "0.58.0",
       "scope": "runtime-direct",
       "license_review": {
-        "status": "metadata-reviewed",
+        "status": "approved",
         "license": "BSD-3-Clause",
         "source": "https://github.com/Kludex/uvicorn",
-        "artifact_review": "pending"
+        "artifact_review": "verified",
+        "license_files": [
+          "compliance/licenses/packages/uvicorn-0.58.0/LICENSE.md"
+        ]
       }
     }
   ]

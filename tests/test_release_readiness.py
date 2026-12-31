@@ -7,7 +7,8 @@ from tools.check_release_readiness import validate_repository
 def _copy_release_files(source: Path, target: Path) -> None:
     for relative_path in (
         "pyproject.toml",
-        "LICENSE-DRAFT.md",
+        "LICENSE",
+        "NOTICE",
         "THIRD_PARTY_NOTICES.md",
         "compliance/dependency-inventory.json",
     ):
@@ -16,14 +17,14 @@ def _copy_release_files(source: Path, target: Path) -> None:
         destination.write_bytes((source / relative_path).read_bytes())
 
 
-def test_current_repository_fails_closed_without_legal_approval(tmp_path: Path) -> None:
+def test_current_repository_fails_closed_without_manual_approval(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     _copy_release_files(root, tmp_path)
 
     errors = validate_repository(tmp_path, "v0.1.0-pre.1", approved=False)
 
     assert "S7_LOGGER_RELEASE_APPROVAL is not set to true" in errors
-    assert any("inventory is not marked release-approved" in error for error in errors)
+    assert errors == ["S7_LOGGER_RELEASE_APPROVAL is not set to true"]
 
 
 def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
@@ -41,4 +42,29 @@ def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
     errors = validate_repository(tmp_path, "v0.1.0-pre.1", approved=True)
 
     assert not any("runtime dependency review is incomplete" in error for error in errors)
-    assert any("application license still contains" in error for error in errors)
+    assert not any("LICENSE" in error or "NOTICE" in error for error in errors)
+
+
+def test_application_license_uses_complete_named_terms() -> None:
+    root = Path(__file__).resolve().parents[1]
+    license_text = (root / "LICENSE").read_text(encoding="utf-8")
+    notice_text = (root / "NOTICE").read_text(encoding="utf-8")
+    ui_text = (root / "src" / "s7_logger" / "api" / "index.html").read_text(encoding="utf-8")
+
+    for section in [f"{number}." for number in range(1, 10)]:
+        assert section in license_text
+    assert "END OF TERMS AND CONDITIONS" in license_text
+    assert "“Commons Clause” License Condition v1.0" in license_text
+    normalized_license = " ".join(license_text.split())
+    assert (
+        '“Sell” means practicing any or all of the rights granted to you under the License'
+        in normalized_license
+    )
+    assert "Software: PLC-Hiccup-Logger" in license_text
+    assert "License: Apache License 2.0" in license_text
+    assert "Licensor: Dixi83" in license_text
+    assert "https://github.com/dixi83/PLC-Hiccup-Logger" in notice_text
+    assert "About / Licenses" in ui_text
+    assert 'href="/license"' in ui_text
+    assert 'href="/notice"' in ui_text
+    assert 'href="/third-party-notices"' in ui_text

@@ -25,6 +25,28 @@ def test_repository_governance_baseline_passes() -> None:
     assert validate_repository(REPOSITORY_ROOT) == []
 
 
+def test_runtime_dependency_artifacts_are_release_approved() -> None:
+    inventory = json.loads(
+        (REPOSITORY_ROOT / "compliance" / "dependency-inventory.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert inventory["status"] == "release-approved"
+    runtime = [
+        package for package in inventory["packages"] if package["scope"].startswith("runtime")
+    ]
+    assert len(runtime) == 28
+    assert len(inventory["packages"]) == 39
+    assert all(package["license_review"]["status"] == "approved" for package in runtime)
+    assert all(package["license_review"]["artifact_review"] == "verified" for package in runtime)
+    assert all(package["license_review"]["license_files"] for package in runtime)
+    assert all(
+        package["license_review"]["status"] == "approved"
+        for package in inventory["packages"]
+    )
+
+
 def test_unpinned_runtime_dependency_is_rejected(tmp_path: Path) -> None:
     _copy_governance_files(tmp_path)
     pyproject = tmp_path / "pyproject.toml"
@@ -80,12 +102,14 @@ def test_release_approved_inventory_requires_verified_runtime_review(tmp_path: P
     inventory_path = tmp_path / "compliance" / "dependency-inventory.json"
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     inventory["status"] = "release-approved"
+    inventory["packages"][0]["license_review"]["status"] = "metadata-reviewed"
+    inventory["packages"][0]["license_review"]["artifact_review"] = "pending"
     inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
 
     errors = validate_repository(tmp_path)
 
     assert any(
-        "release-approved inventory requires approved runtime review" in error
+        "release-approved inventory requires approved review" in error
         for error in errors
     )
 

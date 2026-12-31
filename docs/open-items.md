@@ -18,7 +18,7 @@ These items do not prevent creating the project baseline. Resolve them during th
 | OI-012 | Behavior when database writes fail or the filesystem becomes full. | 2 | Must raise a visible logger/storage fault; never silently lose samples. |
 | OI-013 | Whether a reverse proxy/HTTPS is provided by the deployment environment. | 3 | Do not expose the app publicly. |
 | OI-014 | Exact visual layout and default selected graph/window. | 3 | Keep initial design practical and consistent with stated RUN/STOP behavior. |
-| OI-015 | Final application rights-holder and final legal wording. | Before release | Replace placeholders and obtain review. |
+| OI-015 | Final application license. | Resolved | Apache License 2.0 plus Commons Clause 1.0, licensor Dixi83, with mandatory original-source attribution. Recorded in DEC-018, `LICENSE`, and `NOTICE`. |
 | OI-016 | Exact encrypted-at-rest format, key rotation, and failure behavior for persisted PLC credentials. | 1 | Resolved by DEC-031: AES-256-GCM envelopes, Docker-provided current key, optional previous key for rotation, and fail-closed handling. |
 
 ## Do not turn open items into scope creep

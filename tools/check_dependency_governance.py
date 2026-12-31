@@ -133,7 +133,10 @@ def validate_repository(root: Path) -> list[str]:
             "development-transitive",
         }:
             errors.append(f"dependency inventory has invalid scope for {name}")
-        if not isinstance(review, dict) or review.get("status") not in {
+        if not isinstance(review, dict):
+            errors.append(f"dependency inventory has invalid legal review status for {name}")
+            continue
+        if review.get("status") not in {
             "pending",
             "metadata-reviewed",
             "approved",
@@ -145,6 +148,15 @@ def validate_repository(root: Path) -> list[str]:
             errors.append(f"dependency inventory has invalid artifact review for {name}")
         elif review.get("status") == "approved" and review.get("artifact_review") != "verified":
             errors.append(f"approved dependency must have verified artifact review for {name}")
+        if review.get("status") == "approved":
+            license_files = review.get("license_files")
+            if not isinstance(license_files, list) or not license_files:
+                errors.append(f"approved dependency has no license files for {name}")
+            elif any(
+                not isinstance(path, str) or not (root / path).is_file()
+                for path in license_files
+            ):
+                errors.append(f"approved dependency references a missing license file for {name}")
 
     inventory_status = inventory.get("status")
     if inventory_status not in {"placeholder-not-release-approved", "release-approved"}:
@@ -153,11 +165,11 @@ def validate_repository(root: Path) -> list[str]:
         for package in inventory_packages:
             if (
                 isinstance(package, dict)
-                and package.get("scope", "").startswith("runtime")
+                and isinstance(package.get("license_review"), dict)
                 and package.get("license_review", {}).get("status") != "approved"
             ):
                 errors.append(
-                    f"release-approved inventory requires approved runtime review for "
+                    f"release-approved inventory requires approved review for "
                     f"{package.get('name')}"
                 )
 

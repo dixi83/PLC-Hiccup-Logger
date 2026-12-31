@@ -9,4 +9,5 @@ uv run python -m tools.check_dependency_governance
 ```
 
 The SBOM records exact locked versions, PyPI package URLs, sdist SHA-256 hashes, dependency scope,
-and legal-review state. It is an inventory, not final release/legal approval.
+and approved artifact-review state. It is the dependency inventory for the exact lock used by the
+release candidate.

@@ -1,0 +1,13 @@
+PLC-Hiccup-Logger
+Copyright 2026 Dixi83 and PLC-Hiccup-Logger contributors
+
+Original source:
+https://github.com/dixi83/PLC-Hiccup-Logger
+
+PLC-Hiccup-Logger is Source Available – Apache 2.0 with Commons Clause 1.0.
+See LICENSE. This project license applies only to PLC-Hiccup-Logger code and
+documentation for which the licensor has the applicable rights.
+
+Third-party software is not covered by the Commons Clause project condition.
+Each third-party component retains its own license and attribution requirements.
+See THIRD_PARTY_NOTICES.md and compliance/licenses/.

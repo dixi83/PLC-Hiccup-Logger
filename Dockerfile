@@ -25,7 +25,7 @@ COPY --from=builder /opt/venv /opt/venv
 COPY alembic.ini /opt/app/alembic.ini
 COPY migrations/ /opt/app/migrations/
 COPY src/ /opt/app/src/
-COPY THIRD_PARTY_NOTICES.md LICENSE-DRAFT.md /opt/app/
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /opt/app/
 COPY compliance/licenses/ /opt/app/compliance/licenses/
 COPY compliance/sbom/plc-hiccup-logger.cdx.json /opt/app/compliance/sbom/
 
