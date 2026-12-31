@@ -133,17 +133,21 @@ placeholders are described in `compliance/README.md`.
 
 ## Release deployment
 
-The version-tagged release workflow publishes a non-`latest` application image for `web` and
-`poller`, while PostgreSQL remains a separately digest-pinned service. The source-free deployment
-archive is generated from `deploy/` and contains the release Compose file, environment template,
-operator guide, notices, license information, dependency inventory, and SBOM.
+There is currently **no published GitHub Release, GHCR package, or version tag**. The prepared,
+version-tagged workflow is configured to publish a future non-`latest` application image for `web`
+and `poller`, while PostgreSQL remains a separately digest-pinned service. Once a release is
+approved, its source-free deployment archive will be generated from `deploy/` and contain the
+release Compose file, environment template, operator guide, notices, license information,
+dependency inventory, and SBOM.
 
-### Run a released image
+### Future released-image procedure
 
-Once the first pre-release is published, Docker Engine and the Docker Compose plugin are the only
-software requirements on the target Linux host. Do not clone the repository or install Python.
+The commands below describe how an explicitly published pre-release will be installed. They do
+**not** imply that `v0.1.0-pre.1` currently exists. Once a pre-release is published, Docker Engine
+and the Docker Compose plugin will be the only software requirements on the target Linux host.
+Do not clone the repository or install Python.
 
-Download and unpack the deployment ZIP from that GitHub Release, then create the local
+After a release is published, download and unpack its deployment ZIP, then create the local
 configuration:
 
 ```bash
