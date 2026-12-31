@@ -11,6 +11,11 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^v(?P<version>\d+\.\d+\.\d+(?:-pre\.\d+)?)$")
 
 
+def is_release_approved(value: str) -> bool:
+    """Return whether the release approval has the exact required value."""
+    return value == "true"
+
+
 def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
     """Return release blockers for the repository at *root*."""
     errors: list[str] = []
@@ -74,7 +79,7 @@ def validate_repository(root: Path, tag: str, approved: bool) -> list[str]:
 
 def main() -> int:
     tag = os.environ.get("S7_LOGGER_RELEASE_TAG", "")
-    approved = os.environ.get("S7_LOGGER_RELEASE_APPROVAL", "").lower() == "true"
+    approved = is_release_approved(os.environ.get("S7_LOGGER_RELEASE_APPROVAL", ""))
     errors = validate_repository(REPOSITORY_ROOT, tag, approved)
     if errors:
         print("Release readiness check failed:")

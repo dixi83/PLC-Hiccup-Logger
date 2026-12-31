@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from tools.check_release_readiness import validate_repository
+from tools.check_release_readiness import is_release_approved, validate_repository
 
 
 def _copy_release_files(source: Path, target: Path) -> None:
@@ -25,6 +25,28 @@ def test_current_repository_fails_closed_without_manual_approval(tmp_path: Path)
 
     assert "S7_LOGGER_RELEASE_APPROVAL is not set to true" in errors
     assert errors == ["S7_LOGGER_RELEASE_APPROVAL is not set to true"]
+
+
+def test_release_approval_requires_exact_true_value() -> None:
+    assert is_release_approved("true")
+    assert not is_release_approved("")
+    assert not is_release_approved("TRUE")
+    assert not is_release_approved("True")
+    assert not is_release_approved("false")
+    assert not is_release_approved("1")
+
+
+def test_release_workflow_uses_the_release_approval_variable() -> None:
+    workflow_path = (
+        Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-release.yml"
+    )
+    workflow = workflow_path.read_text(encoding="utf-8")
+
+    expected_mapping = (
+        "S7_LOGGER_RELEASE_APPROVAL: ${{ vars.S7_LOGGER_RELEASE_APPROVAL }}"
+    )
+    assert expected_mapping in workflow
+    assert "RELEASE_MANUAL_APPROVAL" not in workflow
 
 
 def test_approved_runtime_review_is_required(tmp_path: Path) -> None:

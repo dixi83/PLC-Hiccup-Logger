@@ -33,7 +33,7 @@ jobs:
       - name: Verify finalized license and dependency records
         env:
           S7_LOGGER_RELEASE_TAG: ${{ github.ref_name }}
-          S7_LOGGER_RELEASE_APPROVAL: ${{ vars.RELEASE_MANUAL_APPROVAL }}
+          S7_LOGGER_RELEASE_APPROVAL: ${{ vars.S7_LOGGER_RELEASE_APPROVAL }}
         run: |
           uv run python -m tools.check_dependency_governance
           uv run python -m tools.check_release_readiness
