@@ -18,7 +18,8 @@ The entries below are initial candidates only; they are not a declaration that t
 | Uvicorn | 0.58.0 | Encode contributors | BSD-3-Clause | https://github.com/Kludex/uvicorn | https://github.com/Kludex/uvicorn/blob/main/LICENSE.md | Exact PyPI metadata reviewed |
 | PostgreSQL container | 17-trixie, digest `sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57` | PostgreSQL Global Development Group / official image maintainers | PostgreSQL License; image contents require artifact review | https://www.postgresql.org/ | https://www.postgresql.org/about/licence/ | Official image and exact digest selected; bundle review pending |
 | Python container | 3.13-slim-trixie, digest `sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f` | Python Software Foundation / official image maintainers | PSF License; image contents require artifact review | https://github.com/docker-library/python | https://docs.python.org/3/license.html | Official image and exact digest selected; bundle review pending |
-| Chart.js | TBD | Chart.js contributors | Verify exact release | https://github.com/chartjs/Chart.js | Upstream repository | Not yet selected |
+| Chart.js | 4.5.1 | Chart.js contributors | MIT | https://github.com/chartjs/Chart.js | `compliance/licenses/chart.js/LICENSE.md`; vendored browser asset at `src/s7_logger/api/vendor/chart.umd.min.js` | Exact npm artifact and SHA-1 package integrity reviewed; locally served UMD bundle |
+| @kurkle/color (bundled with Chart.js) | 0.3.2 | Jukka Kurkela / contributors | MIT | https://github.com/kurkle/color | `compliance/licenses/kurkle-color/LICENSE.md` | Exact npm artifact and SHA-1 package integrity reviewed; bundled in the Chart.js UMD asset |
 
 The following are development-only tools. They are locked for reproducible contributor workflows
 but are not runtime or release dependencies:

@@ -2,6 +2,7 @@
 
 # ruff: noqa: B008 - FastAPI dependencies are declared as parameter defaults.
 
+import asyncio
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -10,9 +11,18 @@ from threading import Lock
 from typing import Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Request, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    Query,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -25,6 +35,8 @@ from s7_logger.api.schemas import (
     LoggerStatusResponse,
     LoginInput,
     LogSessionResponse,
+    MeasurementPageResponse,
+    MeasurementResponse,
     PasswordChangeInput,
     PLCConnectionInput,
     PLCConnectionResponse,
@@ -42,6 +54,8 @@ from s7_logger.persistence import (
     LoggerControlRepository,
     LogSession,
     LogSessionRepository,
+    LogSessionStatus,
+    MeasurementRepository,
     PersistenceConflictError,
     PersistenceNotFoundError,
     PersistenceValidationError,
@@ -61,6 +75,9 @@ _SESSION_COOKIE = "s7_logger_session"
 _LOGIN_WINDOW = timedelta(minutes=5)
 _MAX_LOGIN_FAILURES = 5
 _UI_PATH = Path(__file__).resolve().parent / "index.html"
+_CHART_PATH = Path(__file__).resolve().parent / "vendor" / "chart.umd.min.js"
+_CHART_APP_PATH = Path(__file__).resolve().parent / "chart-app.js"
+_REALTIME_POLL_SECONDS = 0.5
 
 
 class LoginLimiter:
@@ -157,6 +174,22 @@ def create_app(
     @application.get("/", response_class=HTMLResponse, tags=["ui"])
     async def user_interface() -> HTMLResponse:
         return HTMLResponse(_UI_PATH.read_text(encoding="utf-8"))
+
+    @application.get("/vendor/chart.umd.min.js", response_class=FileResponse, tags=["ui"])
+    async def chart_library() -> FileResponse:
+        return FileResponse(
+            _CHART_PATH,
+            media_type="text/javascript",
+            headers={"Cache-Control": "public, max-age=86400, immutable"},
+        )
+
+    @application.get("/chart-app.js", response_class=FileResponse, tags=["ui"])
+    async def chart_application() -> FileResponse:
+        return FileResponse(
+            _CHART_APP_PATH,
+            media_type="text/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
 
     @application.post("/api/auth/login", tags=["authentication"])
     def login(
@@ -412,8 +445,7 @@ def create_app(
             desired_state=LoggerControlRepository(session).desired_state(),
             active_session=_session_response(active) if active is not None else None,
             connections=[
-                _connection_response(item)
-                for item in PLCConnectionRepository(session).list()
+                _connection_response(item) for item in PLCConnectionRepository(session).list()
             ],
         )
 
@@ -446,6 +478,102 @@ def create_app(
     ) -> list[LogSessionResponse]:
         return [_session_response(item) for item in LogSessionRepository(session).list()]
 
+    @application.get(
+        "/api/log-sessions/{session_id}/measurements",
+        response_model=MeasurementPageResponse,
+        tags=["measurements"],
+    )
+    def session_measurements(
+        session_id: UUID,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        tag_ids: list[UUID] | None = Query(default=None),
+        max_points: int = Query(default=10_000, ge=1, le=20_000),
+        session: Session = Depends(database_session),
+        _: Any = Depends(configured_admin),
+    ) -> MeasurementPageResponse:
+        log_session = LogSessionRepository(session).require(session_id)
+        end_at = end or log_session.ended_at or datetime.now(UTC)
+        start_at = start or log_session.started_at
+        if start_at.tzinfo is None or end_at.tzinfo is None:
+            raise PersistenceValidationError("start and end must include a timezone")
+        page = MeasurementRepository(session).list_range(
+            session_id,
+            start_at=start_at,
+            end_at=end_at,
+            tag_ids=tuple(dict.fromkeys(tag_ids or ())),
+            max_points=max_points,
+        )
+        return MeasurementPageResponse(
+            session=_session_response(log_session),
+            measurements=[_measurement_response(item) for item in page.measurements],
+            sampled=page.sampled,
+        )
+
+    @application.websocket("/api/log-sessions/{session_id}/measurements/ws")
+    async def session_measurements_ws(
+        websocket: WebSocket,
+        session_id: UUID,
+        after_id: int = 0,
+        tag_ids: str | None = None,
+    ) -> None:
+        token = websocket.cookies.get(_SESSION_COOKIE)
+        if token is None:
+            await websocket.close(code=4401)
+            return
+        try:
+            parsed_tag_ids = _parse_websocket_tag_ids(tag_ids)
+            with session_scope(websocket.app.state.session_factory) as session:
+                user = AppSessionRepository(session).user_for_token(token)
+                if user.must_change_password:
+                    raise PasswordChangeRequired
+                log_session = LogSessionRepository(session).require(session_id)
+                if log_session.status is not LogSessionStatus.RUNNING:
+                    raise PersistenceValidationError("Realtime updates require a RUNNING session")
+        except (AuthenticationRequired, PersistenceNotFoundError):
+            await websocket.close(code=4401)
+            return
+        except PasswordChangeRequired:
+            await websocket.close(code=4428)
+            return
+        except PersistenceValidationError:
+            await websocket.close(code=4404)
+            return
+
+        await websocket.accept()
+        cursor = max(after_id, 0)
+        try:
+            while True:
+
+                def read_measurements(
+                    next_cursor: int = cursor,
+                ) -> tuple[list[MeasurementResponse], int]:
+                    with session_scope(websocket.app.state.session_factory) as session:
+                        repository = MeasurementRepository(session)
+                        measurements = [
+                            _measurement_response(item)
+                            for item in repository.list_after(
+                                session_id,
+                                after_id=next_cursor,
+                                tag_ids=parsed_tag_ids,
+                            )
+                        ]
+                        return measurements, repository.latest_id_for_session(session_id)
+
+                measurements, latest_cursor = await asyncio.to_thread(read_measurements)
+                cursor = max(cursor, latest_cursor)
+                await websocket.send_json(
+                    {
+                        "type": "measurements",
+                        "session_id": str(session_id),
+                        "cursor": cursor,
+                        "measurements": [item.model_dump(mode="json") for item in measurements],
+                    }
+                )
+                await asyncio.sleep(_REALTIME_POLL_SECONDS)
+        except WebSocketDisconnect:
+            return
+
     return application
 
 
@@ -463,15 +591,11 @@ class InvalidCredentials(RuntimeError):
 
 def _add_exception_handlers(application: FastAPI) -> None:
     @application.exception_handler(AuthenticationRequired)
-    async def authentication_required(
-        _: Request, __: AuthenticationRequired
-    ) -> JSONResponse:
+    async def authentication_required(_: Request, __: AuthenticationRequired) -> JSONResponse:
         return JSONResponse(status_code=401, content={"detail": "Authentication required"})
 
     @application.exception_handler(PasswordChangeRequired)
-    async def password_change_required(
-        _: Request, __: PasswordChangeRequired
-    ) -> JSONResponse:
+    async def password_change_required(_: Request, __: PasswordChangeRequired) -> JSONResponse:
         return JSONResponse(
             status_code=428,
             content={"detail": "The initial administrator password must be changed"},
@@ -628,6 +752,27 @@ def _session_response(model: LogSession) -> LogSessionResponse:
         status=model.status,
         notes=model.notes,
     )
+
+
+def _measurement_response(model: Any) -> MeasurementResponse:
+    return MeasurementResponse(
+        id=model.id,
+        observed_at=model.observed_at,
+        tag_id=model.tag_id,
+        value=model.value,
+        quality=model.quality,
+        diagnostic_code=model.diagnostic_code,
+        diagnostic_detail=model.diagnostic_detail,
+    )
+
+
+def _parse_websocket_tag_ids(value: str | None) -> tuple[UUID, ...]:
+    if value is None:
+        return ()
+    try:
+        return tuple(dict.fromkeys(UUID(item) for item in value.split(",") if item))
+    except ValueError as error:
+        raise PersistenceValidationError("tag_ids must contain UUID values") from error
 
 
 def _logger_status(session: Session) -> LoggerStatusResponse:

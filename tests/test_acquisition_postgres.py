@@ -266,3 +266,66 @@ def test_hundred_tag_batches_meet_one_second_storage_target(
     PollingStore(factory, DefaultCredentialProvider()).close_session(
         session_id, status=LogSessionStatus.STOPPED
     )
+
+
+@pytest.mark.postgresql
+def test_history_query_downsamples_and_preserves_quality(
+    postgres_engine: Engine,
+) -> None:
+    factory = create_session_factory(postgres_engine)
+    started_at = datetime(2026, 7, 14, 8, 0, tzinfo=UTC)
+    with session_scope(factory) as session:
+        connection = PLCConnectionRepository(session).create(
+            PLCConnectionSpec(
+                name="Chart query PLC",
+                host="192.0.2.201",
+                plc_family=PLCFamily.S7_400,
+                communication_driver=PLCDriver.CLASSIC_S7,
+                rack=0,
+                slot=3,
+            )
+        )
+        tag = TagRepository(session).create(
+            TagSpec(
+                plc_connection_id=connection.id,
+                name="Chart BOOL",
+                address_or_symbolic_path="DB20.DBX0.0",
+                address_kind=AddressKind.ABSOLUTE,
+                data_type=DataType.BOOL,
+            )
+        )
+        log_session = LogSessionRepository(session).create(started_at=started_at)
+        MeasurementRepository(session).append_many(
+            log_session.id,
+            [
+                (
+                    tag.id,
+                    started_at + timedelta(seconds=index),
+                    None if index in {100, 700} else float(index >= 500),
+                    (ReadQuality.COMMUNICATION_ERROR if index in {100, 700} else ReadQuality.GOOD),
+                    "TIMEOUT" if index in {100, 700} else None,
+                    None,
+                )
+                for index in range(1000)
+            ],
+        )
+        session_id = log_session.id
+        tag_id = tag.id
+
+    with session_scope(factory) as session:
+        page = MeasurementRepository(session).list_range(
+            session_id,
+            start_at=started_at,
+            end_at=started_at + timedelta(seconds=999),
+            tag_ids=(tag_id,),
+            max_points=80,
+        )
+
+    assert page.sampled is True
+    assert len(page.measurements) <= 80
+    assert page.measurements[0].observed_at == started_at
+    assert page.measurements[-1].observed_at == started_at + timedelta(seconds=999)
+    assert any(item.quality is ReadQuality.COMMUNICATION_ERROR for item in page.measurements)
+    assert all(
+        item.value is None for item in page.measurements if item.quality is not ReadQuality.GOOD
+    )

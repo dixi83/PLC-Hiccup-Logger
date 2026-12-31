@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import secrets
 from builtins import list as builtins_list
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -45,6 +47,86 @@ from s7_logger.security.passwords import (
 
 _CLASSIC_FAMILIES = frozenset({PLCFamily.S7_300, PLCFamily.S7_400})
 _HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_POSTGRES_HISTORY_QUERY = """
+WITH scoped AS (
+    SELECT
+        m.id,
+        m.observed_at,
+        m.tag_id,
+        m.value_numeric,
+        m.quality,
+        m.diagnostic_code,
+        m.diagnostic_detail,
+        t.data_type,
+        FLOOR(EXTRACT(EPOCH FROM m.observed_at) / :bucket_seconds)::BIGINT AS bucket
+    FROM measurement AS m
+    JOIN tag AS t ON t.id = m.tag_id
+    WHERE m.session_id = :session_id
+      AND m.observed_at >= :start_at
+      AND m.observed_at <= :end_at
+      {tag_filter}
+),
+ranked AS (
+    SELECT
+        scoped.*,
+        LAG(quality) OVER series_order AS previous_quality,
+        LAG(value_numeric) OVER series_order AS previous_value,
+        ROW_NUMBER() OVER bucket_order AS first_in_bucket,
+        ROW_NUMBER() OVER (PARTITION BY tag_id, bucket
+                           ORDER BY observed_at DESC, id DESC) AS last_in_bucket,
+        MIN(value_numeric) OVER bucket_values AS minimum_value,
+        MAX(value_numeric) OVER bucket_values AS maximum_value,
+        COUNT(*) OVER () AS raw_count
+    FROM scoped
+    WINDOW
+        series_order AS (PARTITION BY tag_id ORDER BY observed_at, id),
+        bucket_order AS (PARTITION BY tag_id, bucket ORDER BY observed_at, id),
+        bucket_values AS (PARTITION BY tag_id, bucket)
+),
+selected AS (
+    SELECT
+        id, observed_at, tag_id, value_numeric, quality,
+        diagnostic_code, diagnostic_detail, raw_count
+    FROM ranked
+    WHERE first_in_bucket = 1
+       OR last_in_bucket = 1
+       OR (data_type = 'BOOL'
+           AND value_numeric IS DISTINCT FROM previous_value)
+       OR quality IS DISTINCT FROM previous_quality
+       OR (value_numeric IS NOT NULL
+           AND (value_numeric = minimum_value OR value_numeric = maximum_value))
+),
+bounded AS (
+    SELECT
+        selected.*,
+        ROW_NUMBER() OVER (ORDER BY observed_at, id) AS selected_order,
+        COUNT(*) OVER () AS selected_count,
+        ROW_NUMBER() OVER (PARTITION BY tag_id ORDER BY observed_at, id) AS tag_order,
+        COUNT(*) OVER (PARTITION BY tag_id) AS tag_count
+    FROM selected
+),
+capped AS (
+    SELECT *
+    FROM bounded
+    WHERE selected_count <= :max_points
+       OR selected_order = 1
+       OR selected_order = selected_count
+       OR tag_order = 1
+       OR tag_order = tag_count
+       OR MOD(selected_order, CEIL(selected_count::numeric / :max_points)::BIGINT) = 0
+    ORDER BY
+        (selected_order = 1 OR selected_order = selected_count
+         OR tag_order = 1 OR tag_order = tag_count) DESC,
+        selected_order
+    LIMIT :max_points
+)
+SELECT
+    id, observed_at, tag_id, value_numeric, quality,
+    diagnostic_code, diagnostic_detail,
+    (raw_count > selected_count OR selected_count > :max_points) AS sampled
+FROM capped
+ORDER BY observed_at, id
+"""
 
 
 class PersistenceValidationError(ValueError):
@@ -94,6 +176,27 @@ def _numeric_value(value: bool | int | float | None) -> float | None:
     if value is None:
         return None
     return float(value)
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementSample:
+    """One safe chart projection of an append-only measurement."""
+
+    id: int
+    observed_at: datetime
+    tag_id: UUID
+    value: float | None
+    quality: ReadQuality
+    diagnostic_code: str | None
+    diagnostic_detail: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementPage:
+    """Bounded history result with sampling metadata."""
+
+    measurements: list[MeasurementSample]
+    sampled: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -400,9 +503,7 @@ class PLCConnectionRepository:
         encrypted_password: str | None,
     ) -> PLCConnection:
         model = self.require(connection_id)
-        if username is not None and (
-            not isinstance(username, str) or len(username.strip()) > 255
-        ):
+        if username is not None and (not isinstance(username, str) or len(username.strip()) > 255):
             raise PersistenceValidationError("credential username must be at most 255 characters")
         if username and encrypted_password is None:
             raise PersistenceValidationError("password is required with a configured username")
@@ -726,6 +827,143 @@ class MeasurementRepository:
         if tag_id is not None:
             statement = statement.where(Measurement.tag_id == tag_id)
         return list(self._session.scalars(statement))
+
+    def list_range(
+        self,
+        session_id: UUID,
+        *,
+        start_at: datetime,
+        end_at: datetime,
+        tag_ids: tuple[UUID, ...] = (),
+        max_points: int = 10_000,
+    ) -> MeasurementPage:
+        """Return a bounded chart projection ordered by UTC observation time."""
+        normalized_start = _utc_datetime(start_at, "start_at")
+        normalized_end = _utc_datetime(end_at, "end_at")
+        if normalized_end < normalized_start:
+            raise PersistenceValidationError("end_at must not precede start_at")
+        if type(max_points) is not int or max_points < 1:
+            raise PersistenceValidationError("max_points must be a positive integer")
+
+        if self._session.get_bind().dialect.name == "postgresql":
+            tag_count = max(len(tag_ids), 1)
+            points_per_tag = max(max_points // (tag_count * 4), 1)
+            duration = max((normalized_end - normalized_start).total_seconds(), 0.001)
+            bucket_seconds = max(duration / points_per_tag, 0.001)
+            tag_filter = ""
+            parameters: dict[str, object] = {
+                "session_id": session_id,
+                "start_at": normalized_start,
+                "end_at": normalized_end,
+                "bucket_seconds": bucket_seconds,
+                "max_points": max_points,
+            }
+            if tag_ids:
+                tag_filter = "AND m.tag_id = ANY(CAST(:tag_ids AS uuid[]))"
+                parameters["tag_ids"] = [str(tag_id) for tag_id in tag_ids]
+            query = _POSTGRES_HISTORY_QUERY.format(tag_filter=tag_filter)
+            postgres_rows = self._session.execute(text(query), parameters).mappings().all()
+            samples = [self._sample_from_mapping(row) for row in postgres_rows]
+            return MeasurementPage(
+                measurements=samples,
+                sampled=bool(postgres_rows) and bool(postgres_rows[0]["sampled"]),
+            )
+
+        statement = (
+            select(Measurement)
+            .where(Measurement.session_id == session_id)
+            .where(Measurement.observed_at >= normalized_start)
+            .where(Measurement.observed_at <= normalized_end)
+            .order_by(Measurement.observed_at, Measurement.id)
+            .limit(max_points * 32)
+        )
+        if tag_ids:
+            statement = statement.where(Measurement.tag_id.in_(tag_ids))
+        model_rows = list(self._session.scalars(statement))
+        if len(model_rows) < max_points * 32:
+            sampled = len(model_rows) > max_points
+            model_rows = self._downsample_models(model_rows, max_points)
+        else:
+            sampled = True
+            model_rows = self._downsample_models(model_rows, max_points)
+        return MeasurementPage(
+            measurements=[self._sample_from_model(row) for row in model_rows],
+            sampled=sampled,
+        )
+
+    def list_after(
+        self,
+        session_id: UUID,
+        *,
+        after_id: int,
+        tag_ids: tuple[UUID, ...] = (),
+        limit: int = 5_000,
+    ) -> list[MeasurementSample]:
+        """Return a bounded realtime cursor page."""
+        if type(after_id) is not int or after_id < 0:
+            raise PersistenceValidationError("after_id must be a non-negative integer")
+        if type(limit) is not int or not 1 <= limit <= 10_000:
+            raise PersistenceValidationError("limit must be between 1 and 10000")
+        statement = (
+            select(Measurement)
+            .where(Measurement.session_id == session_id)
+            .where(Measurement.id > after_id)
+            .order_by(Measurement.id)
+            .limit(limit)
+        )
+        if tag_ids:
+            statement = statement.where(Measurement.tag_id.in_(tag_ids))
+        return [self._sample_from_model(row) for row in self._session.scalars(statement)]
+
+    def latest_id_for_session(self, session_id: UUID) -> int:
+        """Return the global realtime cursor, including unrequested tags."""
+        latest = self._session.scalar(
+            select(Measurement.id)
+            .where(Measurement.session_id == session_id)
+            .order_by(Measurement.id.desc())
+            .limit(1)
+        )
+        return int(latest or 0)
+
+    @staticmethod
+    def _sample_from_model(row: Measurement) -> MeasurementSample:
+        observed_at = row.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        return MeasurementSample(
+            id=row.id,
+            observed_at=observed_at,
+            tag_id=row.tag_id,
+            value=row.value_numeric,
+            quality=row.quality,
+            diagnostic_code=row.diagnostic_code,
+            diagnostic_detail=row.diagnostic_detail,
+        )
+
+    @staticmethod
+    def _sample_from_mapping(row: Any) -> MeasurementSample:
+        return MeasurementSample(
+            id=int(row["id"]),
+            observed_at=row["observed_at"],
+            tag_id=UUID(str(row["tag_id"])),
+            value=float(row["value_numeric"]) if row["value_numeric"] is not None else None,
+            quality=ReadQuality(row["quality"]),
+            diagnostic_code=row["diagnostic_code"],
+            diagnostic_detail=row["diagnostic_detail"],
+        )
+
+    @staticmethod
+    def _downsample_models(rows: list[Measurement], max_points: int) -> list[Measurement]:
+        if len(rows) <= max_points:
+            return rows
+        step = math.ceil(len(rows) / max_points)
+        sampled = rows[::step]
+        if sampled[-1].id != rows[-1].id:
+            if len(sampled) < max_points:
+                sampled.append(rows[-1])
+            else:
+                sampled[-1] = rows[-1]
+        return sampled
 
     def _flush(self) -> None:
         try:

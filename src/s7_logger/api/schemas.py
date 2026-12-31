@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from s7_logger.domain import AddressKind, DataType, PLCDriver, PLCFamily
+from s7_logger.domain import AddressKind, DataType, PLCDriver, PLCFamily, ReadQuality
 from s7_logger.domain.enums import ConnectionState
 from s7_logger.persistence import LogSessionStatus
 
@@ -112,6 +112,22 @@ class LogSessionResponse(BaseModel):
     ended_at: datetime | None
     status: LogSessionStatus
     notes: str | None
+
+
+class MeasurementResponse(BaseModel):
+    id: int
+    observed_at: datetime
+    tag_id: UUID
+    value: float | None
+    quality: ReadQuality
+    diagnostic_code: str | None
+    diagnostic_detail: str | None
+
+
+class MeasurementPageResponse(BaseModel):
+    session: LogSessionResponse
+    measurements: list[MeasurementResponse]
+    sampled: bool
 
 
 class LoggerStatusResponse(BaseModel):

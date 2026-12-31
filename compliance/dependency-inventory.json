@@ -1,6 +1,27 @@
 {
   "schema_version": 1,
   "status": "placeholder-not-release-approved",
+  "frontend_vendored_assets": [
+    {
+      "name": "Chart.js",
+      "version": "4.5.1",
+      "license": "MIT",
+      "source": "https://github.com/chartjs/Chart.js",
+      "path": "src/s7_logger/api/vendor/chart.umd.min.js",
+      "sha256": "48444a82d4edcb5bec0f1965faacdde18d9c17db3063d042abada2f705c9f54a",
+      "license_path": "compliance/licenses/chart.js/LICENSE.md",
+      "artifact_review": "verified-npm-sha1-and-vendored-license"
+    },
+    {
+      "name": "@kurkle/color",
+      "version": "0.3.2",
+      "license": "MIT",
+      "source": "https://github.com/kurkle/color",
+      "bundled_in": "src/s7_logger/api/vendor/chart.umd.min.js",
+      "license_path": "compliance/licenses/kurkle-color/LICENSE.md",
+      "artifact_review": "verified-npm-sha1-and-vendored-license"
+    }
+  ],
   "lock_file": "uv.lock",
   "notice_file": "THIRD_PARTY_NOTICES.md",
   "packages": [

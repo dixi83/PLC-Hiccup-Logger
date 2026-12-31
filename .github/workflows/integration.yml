@@ -89,6 +89,12 @@ jobs:
 
           curl --fail --silent --show-error http://127.0.0.1:8000/ \
             | grep -q "Siemens S7 Logger"
+          curl --fail --silent --show-error http://127.0.0.1:8000/ \
+            | grep -q "Measurement visualization"
+          curl --fail --silent --show-error http://127.0.0.1:8000/chart-app.js \
+            | grep -q "new WebSocket"
+          curl --fail --silent --show-error http://127.0.0.1:8000/vendor/chart.umd.min.js \
+            | grep -q "Chart.js v4.5.1"
           curl --fail --silent --show-error \
             -c /tmp/s7-cookie.txt \
             -H 'Content-Type: application/json' \

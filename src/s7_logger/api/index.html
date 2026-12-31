@@ -116,8 +116,36 @@
       gap: .5rem;
       margin-bottom: .5rem;
     }
+    .chart-toolbar {
+      display: grid;
+      gap: .8rem;
+    }
+    .range-labels, .zoom-buttons {
+      display: flex;
+      justify-content: space-between;
+      gap: .65rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .range-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .8rem;
+    }
+    .range-inputs input, .history-scroll input { width: 100%; }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr));
+      gap: 1rem;
+    }
+    .chart-card { min-width: 0; }
+    .chart-frame { position: relative; height: 340px; }
+    .chart-frame canvas { max-width: 100%; }
+    .freshness { color: var(--muted); }
+    .freshness.stale { color: var(--warn); font-weight: 700; }
     @media (max-width: 650px) {
       .series-line { grid-template-columns: 1fr 80px; }
+      .range-inputs { grid-template-columns: 1fr; }
       th, td { white-space: nowrap; }
     }
   </style>
@@ -166,6 +194,7 @@
 
       <nav class="tabs">
         <button data-tab="status" class="active">Status</button>
+        <button data-tab="visualization">Visualization</button>
         <button data-tab="connections">PLC connections</button>
         <button data-tab="tags">Tags</button>
         <button data-tab="graphs">Graphs</button>
@@ -177,6 +206,49 @@
         <h2>Connection and polling status</h2>
         <p class="muted">RUN/STOP controls only the logger. It never controls a PLC CPU or program.</p>
         <div id="status-content" class="table-wrap"></div>
+      </section>
+
+      <section data-panel="visualization" class="hidden">
+        <div class="card chart-toolbar">
+          <div class="topbar">
+            <div>
+              <h2>Measurement visualization</h2>
+              <p id="chart-mode-label" class="muted">Select a logging session or start RUN.</p>
+            </div>
+            <span id="chart-freshness" class="freshness"></span>
+          </div>
+          <div id="realtime-controls" class="actions">
+            <label><span>Realtime window</span><select id="live-window">
+              <option value="3600000">1h</option>
+              <option value="1800000">30m</option>
+              <option value="600000">10m</option>
+              <option value="60000">1m</option>
+            </select></label>
+          </div>
+          <div id="history-controls" class="hidden">
+            <label><span>Logging session</span><select id="chart-session"></select></label>
+            <div class="zoom-buttons" aria-label="Historical zoom">
+              <span class="muted">Zoom:</span>
+              <button data-zoom="complete">Complete</button>
+              <button data-zoom="86400000">24h</button>
+              <button data-zoom="43200000">12h</button>
+              <button data-zoom="3600000">1h</button>
+              <button data-zoom="1800000">30m</button>
+              <button data-zoom="600000">10m</button>
+              <button data-zoom="60000">1m</button>
+            </div>
+            <div class="range-labels">
+              <span>Start: <strong id="range-start-label">—</strong></span>
+              <span>End: <strong id="range-end-label">—</strong></span>
+            </div>
+            <div class="range-inputs">
+              <label><span>Range start</span><input id="range-start" type="range"></label>
+              <label><span>Range end</span><input id="range-end" type="range"></label>
+            </div>
+            <label id="history-scroll" class="history-scroll"><span>Navigate session</span><input type="range"></label>
+          </div>
+        </div>
+        <div id="chart-grid" class="chart-grid"></div>
       </section>
 
       <section data-panel="connections" class="card hidden">
@@ -255,8 +327,11 @@
     </section>
   </main>
 
+  <script src="/vendor/chart.umd.min.js"></script>
+  <script src="/chart-app.js"></script>
   <script>
-    const state = { connections: [], tags: [], graphs: [], clearPassword: false };
+    const state = { connections: [], tags: [], graphs: [], sessions: [], logger: null, clearPassword: false };
+    let chartView = null;
     const $ = (selector) => document.querySelector(selector);
     const $$ = (selector) => [...document.querySelectorAll(selector)];
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -314,11 +389,14 @@
         state.connections = connections;
         state.tags = tags;
         state.graphs = graphs;
+        state.sessions = sessions;
+        state.logger = logger;
         renderConnections();
         renderTags();
         renderGraphs();
         renderSessions(sessions);
         renderStatus(logger);
+        chartView?.setConfiguration(state);
         message("#app-error", "");
       } catch (error) {
         message("#app-error", error.message);
@@ -331,6 +409,7 @@
       return `<span class="status-pill ${good ? "good" : warn ? "warn" : "bad"}">${escapeHtml(value)}</span>`;
     }
     function renderStatus(logger) {
+      state.logger = logger;
       $("#global-state").textContent =
         logger.desired_state === "RUNNING" && !logger.active_session
           ? "STARTING"
@@ -348,6 +427,7 @@
         <td>${escapeHtml(item.status.diagnostic_detail || item.status.diagnostic_code || "—")}</td>
       </tr>`).join("");
       $("#status-content").innerHTML = `<table><thead><tr><th>PLC</th><th>Connection</th><th>Configuration</th><th>Interval</th><th>Last successful read</th><th>Diagnostic</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No PLC connections configured.</td></tr>'}</tbody></table>`;
+      chartView?.setLoggerStatus(logger);
     }
     function renderConnections() {
       const tableRows = state.connections.map((item) => `<tr>
@@ -507,6 +587,10 @@
     $("#run-button").onclick = () => api("/api/logger/run", { method: "POST", body: "{}" }).then(renderStatus).catch((error) => message("#app-error", error.message));
     $("#stop-button").onclick = () => api("/api/logger/stop", { method: "POST", body: "{}" }).then(renderStatus).catch((error) => message("#app-error", error.message));
     setInterval(() => { if (!$("#app-view").classList.contains("hidden")) refreshAll(); }, 5000);
+    chartView = window.ChartVisualization.initialize({
+      api,
+      onError: (error) => message("#app-error", error.message)
+    });
     checkLogin();
   </script>
 </body>
