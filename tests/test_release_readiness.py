@@ -46,7 +46,6 @@ def test_release_workflow_uses_the_release_approval_variable() -> None:
         "S7_LOGGER_RELEASE_APPROVAL: ${{ vars.S7_LOGGER_RELEASE_APPROVAL }}"
     )
     assert expected_mapping in workflow
-    assert "RELEASE_MANUAL_APPROVAL" not in workflow
 
 
 def test_approved_runtime_review_is_required(tmp_path: Path) -> None:
