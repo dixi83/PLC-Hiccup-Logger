@@ -26,3 +26,20 @@ def test_deployment_package_contains_only_deployment_files(tmp_path: Path) -> No
         assert "build:" not in compose
         assert "5432:5432" not in compose
         assert ":latest" not in compose
+
+
+def test_deployment_package_uses_requested_version_everywhere(tmp_path: Path) -> None:
+    archive = build_package("0.1.0-pre.2", f"sha256:{'b' * 64}", tmp_path)
+
+    with zipfile.ZipFile(archive) as package:
+        root = "plc-hiccup-logger-v0.1.0-pre.2-deployment/"
+        compose = package.read(f"{root}compose.release.yaml").decode()
+        environment = package.read(f"{root}.env.example").decode()
+        guide = package.read(f"{root}README-DEPLOYMENT.md").decode()
+        notes = package.read(f"{root}RELEASE-NOTES.md").decode()
+
+        for content in (compose, environment, guide):
+            assert "0.1.0-pre.2" in content
+            assert "0.1.0-pre.1" not in content
+        assert "ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.2" in compose
+        assert "# PLC-Hiccup-Logger v0.1.0-pre.2" in notes

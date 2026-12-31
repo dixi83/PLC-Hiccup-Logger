@@ -13,6 +13,7 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+(?:-pre\.\d+)?$")
 IMAGE = "ghcr.io/dixi83/plc-hiccup-logger"
+INITIAL_VERSION = "0.1.0-pre.1"
 
 
 def build_package(version: str, digest: str, output_directory: Path) -> Path:
@@ -52,20 +53,14 @@ def build_package(version: str, digest: str, output_directory: Path) -> Path:
             package_root / "compliance" / "licenses",
         )
 
-        env_file = package_root / ".env.example"
-        env_file.write_text(
-            env_file.read_text(encoding="utf-8").replace(
-                f"{IMAGE}:0.1.0-pre.1", image_reference
-            ),
-            encoding="utf-8",
-        )
-        compose_file = package_root / "compose.release.yaml"
-        compose_file.write_text(
-            compose_file.read_text(encoding="utf-8").replace(
-                f"{IMAGE}:0.1.0-pre.1", image_reference
-            ),
-            encoding="utf-8",
-        )
+        for relative_path in (".env.example", "compose.release.yaml", "README-DEPLOYMENT.md"):
+            deployment_file = package_root / relative_path
+            deployment_file.write_text(
+                deployment_file.read_text(encoding="utf-8").replace(
+                    INITIAL_VERSION, version
+                ),
+                encoding="utf-8",
+            )
         (package_root / "IMAGE-REFERENCE.txt").write_text(
             f"{image_reference}\n{immutable_reference}\n", encoding="utf-8"
         )
@@ -73,7 +68,7 @@ def build_package(version: str, digest: str, output_directory: Path) -> Path:
             (
                 f"# PLC-Hiccup-Logger v{version}",
                 "",
-                "This is the first testable pre-release. It is not a final production",
+                "This is a testable pre-release. It is not a final production",
                 "release or a blanket PLC model/firmware compatibility guarantee.",
                 "",
                 f"- Image tag: `{image_reference}`",
