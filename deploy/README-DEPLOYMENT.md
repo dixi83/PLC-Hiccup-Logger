@@ -8,7 +8,6 @@ source code and does not require Python, a compiler, or repository cloning.
 - A supported 64-bit Linux host
 - Docker Engine with the Docker Compose plugin (`docker compose`)
 - Network access to GHCR while pulling the image and to configured PLC endpoints
-- A GitHub Personal Access Token (classic) with only `read:packages` for the private GHCR image
 - `sudo` permission for the container UID ownership step
 
 The first release image is `ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1`.
@@ -67,19 +66,9 @@ sudo chmod 400 secrets/plc-credential-master-key
 
 The web and poller containers run as UID/GID 10001. Never make the key world-readable.
 
-## 5. Log in to GHCR
+## 5. Pull, migrate, and start
 
-Create a GitHub Personal Access Token (classic) with only `read:packages`, then keep it in the
-shell environment rather than in `.env`, this package, or shell history:
-
-```bash
-read -rsp "GHCR token: " GHCR_TOKEN
-echo
-printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u dixi83 --password-stdin
-unset GHCR_TOKEN
-```
-
-## 6. Pull, migrate, and start
+The published image is public and can be pulled anonymously; no GitHub account or PAT is required.
 
 ```bash
 docker compose -f compose.release.yaml pull
@@ -94,7 +83,7 @@ docker compose -f compose.release.yaml up --detach web poller
 
 The versioned migration is deliberately explicit and is not run as an untracked side effect.
 
-## 7. Verify health
+## 6. Verify health
 
 ```bash
 docker compose -f compose.release.yaml ps
@@ -105,7 +94,7 @@ docker compose -f compose.release.yaml logs web poller
 The `db`, `web`, and `poller` services should be running and healthy. The database port is not
 published. If a service is unhealthy, inspect its logs before restarting it.
 
-## 8. Sign in and change the initial password
+## 7. Sign in and change the initial password
 
 Open:
 
@@ -117,7 +106,7 @@ For a remote host, use `http://HOSTNAME_OR_IP:8000/` only on the protected inter
 with the initial credentials `admin` / `admin` and complete the forced password change before
 normal configuration.
 
-## 9. Stop or restart
+## 8. Stop or restart
 
 ```bash
 docker compose -f compose.release.yaml stop

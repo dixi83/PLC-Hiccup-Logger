@@ -133,12 +133,10 @@ placeholders are described in `compliance/README.md`.
 
 ## Release deployment
 
-There is currently **no published GitHub Release, GHCR package, or version tag**. The prepared,
-version-tagged workflow is configured to publish a future non-`latest` application image for `web`
-and `poller`, while PostgreSQL remains a separately digest-pinned service. Once a release is
-approved, its source-free deployment archive will be generated from `deploy/` and contain the
-release Compose file, environment template, operator guide, notices, license information,
-dependency inventory, and SBOM.
+The release-tagged workflow publishes a non-`latest` public GHCR application image for `web` and
+`poller`, while PostgreSQL remains a separately digest-pinned service. Each release's source-free
+deployment archive is generated from `deploy/` and contains the release Compose file, environment
+template, operator guide, notices, license information, dependency inventory, and SBOM.
 
 ### Future released-image procedure
 
@@ -168,15 +166,7 @@ sudo chown 10001:10001 secrets/plc-credential-master-key
 sudo chmod 400 secrets/plc-credential-master-key
 ```
 
-Authenticate to the private GHCR package with a GitHub Personal Access Token (classic) that has
-only `read:packages`:
-
-```bash
-read -rsp "GHCR token: " GHCR_TOKEN
-echo
-printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u dixi83 --password-stdin
-unset GHCR_TOKEN
-```
+The released GHCR image is public. Pull it anonymously; no GitHub account or PAT is required.
 
 The supplied [deploy/compose.release.yaml](deploy/compose.release.yaml) uses the following
 topology. Keep the explicit image version; do not use `latest`.

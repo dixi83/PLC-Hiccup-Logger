@@ -23,6 +23,10 @@ def test_deployment_package_contains_only_deployment_files(tmp_path: Path) -> No
         assert not any(name.endswith(".env") for name in names)
         compose = package.read(f"{root}compose.release.yaml").decode()
         assert "ghcr.io/dixi83/plc-hiccup-logger:0.1.0-pre.1" in compose
+        guide = package.read(f"{root}README-DEPLOYMENT.md").decode()
+        assert "read:packages" not in guide
+        assert "Personal Access Token" not in guide
+        assert "docker login" not in guide
         assert "build:" not in compose
         assert "5432:5432" not in compose
         assert ":latest" not in compose

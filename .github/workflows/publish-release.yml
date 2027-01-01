@@ -4,12 +4,19 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to publish
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 env:
   IMAGE_NAME: ghcr.io/dixi83/plc-hiccup-logger
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
   integration:
@@ -22,17 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ env.RELEASE_TAG }}
       - name: Verify exact source tag
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
         run: |
-          test "$(git rev-parse "${TAG_NAME}^{commit}")" = "${GITHUB_SHA}"
-          test -n "$(git tag --points-at "${GITHUB_SHA}")"
+          source_commit="$(git rev-parse HEAD)"
+          test "$(git rev-parse "${TAG_NAME}^{commit}")" = "$source_commit"
+          test -n "$(git tag --list "${TAG_NAME}" --points-at "$source_commit")"
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       - name: Verify finalized license and dependency records
         env:
-          S7_LOGGER_RELEASE_TAG: ${{ github.ref_name }}
+          S7_LOGGER_RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: |
           uv run python -m tools.check_dependency_governance
           uv run python -m tools.check_release_readiness
@@ -50,16 +58,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ env.RELEASE_TAG }}
       - name: Derive immutable image tags
         id: release-version
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
         run: |
           version="${TAG_NAME#v}"
+          commit="$(git rev-parse HEAD)"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
           printf 'version_tag=%s:%s\n' "$IMAGE_NAME" "$version" >> "$GITHUB_OUTPUT"
-          printf 'sha_tag=%s:sha-%s\n' "$IMAGE_NAME" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          printf 'sha_tag=%s:sha-%s\n' "$IMAGE_NAME" "$commit" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
@@ -85,11 +95,11 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=${{ steps.release-version.outputs.version }}
-            type=raw,value=sha-${{ github.sha }}
+            type=raw,value=sha-${{ steps.release-version.outputs.commit }}
           labels: |
             org.opencontainers.image.source=https://github.com/dixi83/PLC-Hiccup-Logger
             org.opencontainers.image.version=${{ steps.release-version.outputs.version }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.release-version.outputs.commit }}
             org.opencontainers.image.description=Read-only Siemens S7 data logger web and poller image
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         id: local-build
@@ -114,7 +124,7 @@ jobs:
           sudo chmod 400 deploy/secrets/plc-credential-master-key
           docker image inspect "$S7_LOGGER_IMAGE" \
             --format '{{index .Config.Labels "org.opencontainers.image.source"}} {{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.Architecture}} {{.Config.User}}' \
-            | grep -q 'github.com/dixi83/PLC-Hiccup-Logger ${{ steps.release-version.outputs.version }} ${{ github.sha }} amd64 10001:10001'
+            | grep -q 'github.com/dixi83/PLC-Hiccup-Logger ${{ steps.release-version.outputs.version }} ${{ steps.release-version.outputs.commit }} amd64 10001:10001'
           ! docker run --rm "$S7_LOGGER_IMAGE" \
             sh -c 'find /opt/app -type f -iname "*.env" -o -path "*/private/*" -o -path "*/secrets/*"' \
             | grep -q .
@@ -189,13 +199,6 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           provenance: mode=max
           sbom: true
-      - name: Keep GHCR package private
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api --method PATCH /user/packages/container/plc-hiccup-logger \
-            -f visibility=private
-          test "$(gh api /user/packages/container/plc-hiccup-logger --jq .visibility)" = private
       - name: Verify pushed digest and tags
         env:
           VERSION_TAG: ${{ steps.release-version.outputs.version_tag }}
@@ -216,7 +219,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       - name: Build deployment package
         run: |
@@ -226,7 +229,7 @@ jobs:
             --output-directory dist
       - name: Refuse existing release
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
@@ -236,7 +239,7 @@ jobs:
           find dist -type f -print
       - name: Create pre-release
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$TAG_NAME" \
@@ -247,12 +250,31 @@ jobs:
             dist/RELEASE-NOTES.md \
             "dist/plc-hiccup-logger-${TAG_NAME}-deployment.zip" \
             "dist/plc-hiccup-logger-${TAG_NAME}-deployment.zip.sha256" \
+            deploy/README-DEPLOYMENT.md \
+            LICENSE \
+            NOTICE \
+            THIRD_PARTY_NOTICES.md \
             compliance/sbom/plc-hiccup-logger.cdx.json
       - name: Verify published release
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$TAG_NAME" --json isPrerelease,tagName,assets,url \
             | jq -e --arg tag "$TAG_NAME" \
-              '.isPrerelease == true and .tagName == $tag and (.assets | length >= 4)'
+              '.isPrerelease == true and .tagName == $tag and (.assets | length >= 8)'
+          for required_asset in \
+            RELEASE-NOTES.md \
+            "plc-hiccup-logger-${TAG_NAME}-deployment.zip" \
+            "plc-hiccup-logger-${TAG_NAME}-deployment.zip.sha256" \
+            README-DEPLOYMENT.md \
+            LICENSE \
+            NOTICE \
+            THIRD_PARTY_NOTICES.md \
+            plc-hiccup-logger.cdx.json
+          do
+            gh release view "$TAG_NAME" --json assets \
+              | jq -e --arg name "$required_asset" \
+                '.assets | any(.name == $name)' \
+              >/dev/null
+          done
