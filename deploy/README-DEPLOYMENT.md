@@ -43,12 +43,24 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Edit `.env` and replace the blank `POSTGRES_PASSWORD` with an operator-generated password of at
-least 12 characters. Do not use `admin`, `password`, or another placeholder. Keep `.env` local and
-do not commit or upload it.
+Generate a strong database password and replace the blank `POSTGRES_PASSWORD` in `.env`. The
+password must contain at least 12 characters and must not start with a common placeholder such as
+`admin`, `changeme`, `password`, `replace-`, or `secret`.
 
 ```bash
-${EDITOR:-nano} .env
+DB_PASSWORD="$(openssl rand -base64 32)"
+sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${DB_PASSWORD}|" .env
+unset DB_PASSWORD
+grep -q '^POSTGRES_PASSWORD=.\{12,\}$' .env
+```
+
+If `sed` is unavailable, edit `.env` with your preferred editor. Keep `.env` local and do not
+commit or upload it.
+
+Validate the release configuration before starting services:
+
+```bash
+docker compose -f compose.release.yaml config --quiet
 ```
 
 ## 4. Create the credential master key
@@ -82,6 +94,16 @@ docker compose -f compose.release.yaml up --detach web poller
 ```
 
 The versioned migration is deliberately explicit and is not run as an untracked side effect.
+
+If a first-start attempt already initialized PostgreSQL with a password that the application
+rejected, correct `.env` and recreate the still-empty test database volume before retrying:
+
+```bash
+docker compose -f compose.release.yaml down --volumes
+```
+
+This command deletes the local PostgreSQL volume and must only be used for a failed fresh
+installation or after taking a deliberate backup.
 
 ## 6. Verify health
 

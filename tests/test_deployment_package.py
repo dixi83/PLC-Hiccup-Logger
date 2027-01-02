@@ -27,6 +27,8 @@ def test_deployment_package_contains_only_deployment_files(tmp_path: Path) -> No
         assert "read:packages" not in guide
         assert "Personal Access Token" not in guide
         assert "docker login" not in guide
+        assert 'openssl rand -base64 32' in guide
+        assert "down --volumes" in guide
         assert "build:" not in compose
         assert "5432:5432" not in compose
         assert ":latest" not in compose

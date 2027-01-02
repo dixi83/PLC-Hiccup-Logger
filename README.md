@@ -155,8 +155,17 @@ chmod 600 .env
 ${EDITOR:-nano} .env
 ```
 
-Set `POSTGRES_PASSWORD` in `.env` to a private value of at least 12 characters. Create the
-PLC-credential master key and assign it to the non-root container UID/GID 10001:
+Generate a database password of at least 12 characters. It must not start with `admin`, `changeme`,
+`password`, `replace-`, or `secret`:
+
+```bash
+DB_PASSWORD="$(openssl rand -base64 32)"
+sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${DB_PASSWORD}|" .env
+unset DB_PASSWORD
+grep -q '^POSTGRES_PASSWORD=.\{12,\}$' .env
+```
+
+Create the PLC-credential master key and assign it to the non-root container UID/GID 10001:
 
 ```bash
 mkdir -p secrets
@@ -249,6 +258,13 @@ docker compose -f compose.release.yaml run --rm web alembic upgrade head
 docker compose -f compose.release.yaml up --detach web poller
 docker compose -f compose.release.yaml ps
 curl --fail http://127.0.0.1:8000/health
+```
+
+For a failed fresh installation that initialized PostgreSQL with an invalid or too-short password,
+correct `.env` and recreate only the still-empty database:
+
+```bash
+docker compose -f compose.release.yaml down --volumes
 ```
 
 Open `http://127.0.0.1:8000/`, sign in with `admin` / `admin`, and complete the forced password
