@@ -1,4 +1,4 @@
-"""Parser and datatype constraints for supported classic-S7 DB addresses."""
+"""Parser and datatype constraints for supported classic-S7 absolute addresses."""
 
 import re
 from dataclasses import dataclass
@@ -8,6 +8,10 @@ from s7_logger.domain import DataType
 _ADDRESS_PATTERN = re.compile(
     r"^DB(?P<db>\d+)\.(?P<form>DBX|DBB|DBW|DBD)(?P<offset>\d+)"
     r"(?:\.(?P<bit>[0-7]))?$",
+    re.IGNORECASE,
+)
+_MARKER_PATTERN = re.compile(
+    r"^M(?P<offset>\d+)\.(?P<bit>[0-7])$",
     re.IGNORECASE,
 )
 
@@ -36,19 +40,32 @@ _COMPATIBLE_FORMS = {
 
 @dataclass(frozen=True, slots=True)
 class ClassicS7Address:
-    """Parsed DB-only classic-S7 address."""
+    """Parsed read-only classic-S7 absolute address."""
 
-    db_number: int
+    area: str
+    db_number: int | None
     byte_offset: int
     bit_offset: int | None
     byte_size: int
 
 
 def parse_classic_address(address: str, data_type: DataType) -> ClassicS7Address:
-    """Parse the supported DB grammar and enforce datatype/form compatibility."""
-    match = _ADDRESS_PATTERN.fullmatch(address.strip())
+    """Parse supported DB and M-bit grammar and enforce datatype compatibility."""
+    normalized = address.strip()
+    match = _ADDRESS_PATTERN.fullmatch(normalized)
     if match is None:
-        raise ValueError("expected DBn.DBX/DBB/DBW/DBD address")
+        marker_match = _MARKER_PATTERN.fullmatch(normalized)
+        if marker_match is not None:
+            if data_type is not DataType.BOOL:
+                raise ValueError("Mbyte.bit addresses support BOOL only")
+            return ClassicS7Address(
+                area="MK",
+                db_number=None,
+                byte_offset=int(marker_match.group("offset")),
+                bit_offset=int(marker_match.group("bit")),
+                byte_size=1,
+            )
+        raise ValueError("expected DBn.DBX/DBB/DBW/DBD or Mbyte.bit address")
     form = str(match.group("form")).upper()
     bit_text = match.group("bit")
     if data_type not in _COMPATIBLE_FORMS:
@@ -69,6 +86,7 @@ def parse_classic_address(address: str, data_type: DataType) -> ClassicS7Address
     if not 1 <= db_number <= 65_535:
         raise ValueError("DB number must be between 1 and 65535")
     return ClassicS7Address(
+        area="DB",
         db_number=db_number,
         byte_offset=byte_offset,
         bit_offset=bit_offset,

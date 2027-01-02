@@ -5,6 +5,7 @@ from typing import cast
 
 import pytest
 import s7  # type: ignore[import-untyped]
+from snap7.type import Area
 
 from s7_logger.domain import (
     AddressKind,
@@ -36,7 +37,7 @@ class FakeClassicClient:
         self,
         *,
         connect_error: OSError | None = None,
-        responses: dict[tuple[int, int, int], bytearray] | None = None,
+        responses: dict[tuple[object, int, int], bytearray] | None = None,
         read_error: OSError | None = None,
     ) -> None:
         self.connect_error = connect_error
@@ -46,6 +47,7 @@ class FakeClassicClient:
         self.params: list[tuple[object, int]] = []
         self.connection_calls: list[tuple[str, int, int, int]] = []
         self.read_calls: list[tuple[int, int, int]] = []
+        self.area_read_calls: list[tuple[Area, int, int, int]] = []
         self.disconnect_calls = 0
 
     def set_param(self, parameter: object, value: int) -> int:
@@ -73,6 +75,13 @@ class FakeClassicClient:
             self.connected = False
             raise self.read_error
         return self.responses[(db_number, start, size)]
+
+    def read_area(self, area: Area, db_number: int, start: int, size: int) -> bytearray:
+        self.area_read_calls.append((area, db_number, start, size))
+        if self.read_error is not None:
+            self.connected = False
+            raise self.read_error
+        return self.responses[(area, start, size)]
 
     def get_cpu_info(self) -> FakeCpuInfo:
         return FakeCpuInfo()
@@ -124,6 +133,7 @@ def test_classic_driver_decodes_all_supported_datatypes(
     expected: bool | int | float,
 ) -> None:
     parsed = parse_classic_address(address, data_type)
+    assert parsed.db_number is not None
     fake = FakeClassicClient(
         responses={(parsed.db_number, parsed.byte_offset, parsed.byte_size): raw}
     )
@@ -162,6 +172,7 @@ def test_classic_driver_connects_reports_cpu_and_disconnects() -> None:
 
 def test_classic_driver_read_tags_returns_per_item_invalid_address() -> None:
     parsed = parse_classic_address("DB11.DBW64", DataType.INT)
+    assert parsed.db_number is not None
     fake = FakeClassicClient(
         responses={(parsed.db_number, parsed.byte_offset, parsed.byte_size): bytearray(b"\x00*")}
     )
@@ -182,10 +193,29 @@ def test_classic_driver_read_tags_returns_per_item_invalid_address() -> None:
     assert results[2].diagnostic_code == PLCErrorCode.INVALID_ADDRESS
 
 
+def test_classic_driver_reads_marker_bool() -> None:
+    parsed = parse_classic_address("M1.5", DataType.BOOL)
+    fake = FakeClassicClient(
+        responses={(Area.MK, parsed.byte_offset, parsed.byte_size): bytearray(b"\x20")}
+    )
+    driver = classic_driver(fake)
+    driver.connect()
+
+    result = driver.read_tag(
+        TagDefinition("marker", "M1.5", AddressKind.ABSOLUTE, DataType.BOOL)
+    )
+
+    assert result.value is True
+    assert result.quality is ReadQuality.GOOD
+    assert fake.area_read_calls == [(Area.MK, 0, 1, 1)]
+
+
 @pytest.mark.parametrize(
     ("address", "data_type"),
     [
-        ("M0.0", DataType.BOOL),
+        ("M0.0", DataType.BYTE),
+        ("M0", DataType.BOOL),
+        ("M0.8", DataType.BOOL),
         ("DB0.DBX0.0", DataType.BOOL),
         ("DB1.DBX0", DataType.BOOL),
         ("DB1.DBD0", DataType.INT),

@@ -11,7 +11,7 @@ from s7.error import (  # type: ignore[import-untyped]
     S7TimeoutError,
 )
 from snap7 import util
-from snap7.type import Parameter
+from snap7.type import Area, Parameter
 
 from s7_logger.domain import (
     ConnectionInfo,
@@ -31,7 +31,7 @@ _CLASSIC_FAMILIES = frozenset({PLCFamily.S7_300, PLCFamily.S7_400})
 
 
 class ClassicS7Driver:
-    """Expose only DB read operations from python-snap7."""
+    """Expose only supported classic-S7 read operations from python-snap7."""
 
     def __init__(
         self,
@@ -151,7 +151,12 @@ class ClassicS7Driver:
         if client is None:
             return self._failed_result(tag, PLCErrorCode.CONNECTION_LOST, "PLC is not connected")
         try:
-            raw = client.db_read(address.db_number, address.byte_offset, address.byte_size)
+            if address.area == "DB":
+                if address.db_number is None:
+                    raise ValueError("DB address is missing its database number")
+                raw = client.db_read(address.db_number, address.byte_offset, address.byte_size)
+            else:
+                raw = client.read_area(Area.MK, 0, address.byte_offset, address.byte_size)
             value = self._decode_value(raw, address, tag.data_type)
         except TimeoutError:
             return self._record_read_failure(

@@ -316,6 +316,19 @@ def test_admin_graph_and_encrypted_credential_repositories(postgres_engine: Engi
         assert not user.must_change_password
         assert AdminRepository(session).authenticate("admin", "replacement-admin-password") is user
         assert AdminRepository(session).authenticate("admin", "admin") is None
+        graph = GraphRepository(session).update(
+            graph_id,
+            GraphSpec(
+                name="Process values updated",
+                series=(
+                    GraphSeriesSpec(tag_id=tag_id, color="#FF0000", sort_order=0),
+                ),
+            ),
+        )
+        assert graph.name == "Process values updated"
+        assert len(graph.series) == 1
+        assert graph.series[0].tag_id == tag_id
+        assert graph.series[0].color == "#FF0000"
         GraphRepository(session).delete(graph_id)
         TagRepository(session).delete(tag_id)
         PLCConnectionRepository(session).delete(connection_id)

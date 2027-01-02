@@ -444,7 +444,8 @@ and review. A later item must not start until its prerequisites and explicit own
     `create_plc_driver`, closed family mapping, and protocol/factory tests.**
 12. **Add the address/datatype parser for classic S7.** Implement the upstream-documented
     DB-address forms after software/emulator tests. Keep I/Q/M unsupported until explicitly added
-    and tested in software and on suitable later hardware. **Completed for DBX/DBB/DBW/DBD with
+    and tested in software and on suitable later hardware. **Completed for DBX/DBB/DBW/DBD and
+    Mbyte.bit BOOL with
     datatype/form, signed range, and bit validation tests.**
 13. **Add the `python-snap7` classic adapter behind the contract.** Allow S7-300/400 only, perform
     read operations only, sanitize diagnostics, and enforce finite timeouts. **Completed with

@@ -68,7 +68,7 @@ Do not pass the raw library client outside its adapter implementation.
 
 V1 tags for S7-300/400 use manually entered absolute addresses. At minimum, investigate and test common DB access forms:
 
-- `DBn.DBXbyte.bit` for BOOL;
+- `DBn.DBXbyte.bit` and `Mbyte.bit` for BOOL;
 - `DBn.DBBbyte` for BYTE;
 - `DBn.DBWbyte` for WORD/INT;
 - `DBn.DBDbyte` for DWORD/DINT/REAL.

@@ -656,7 +656,9 @@ class GraphRepository:
         model.name = spec.name
         model.description = spec.description
         model.sort_order = spec.sort_order
-        model.series[:] = self._create_series(spec.series)
+        model.series.clear()
+        self._session.flush()
+        model.series.extend(self._create_series(spec.series))
         model.updated_at = datetime.now(UTC)
         self._flush()
         return model
