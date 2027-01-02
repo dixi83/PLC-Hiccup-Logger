@@ -132,14 +132,15 @@
       const nextMode = logger.active_session || logger.desired_state === "RUNNING"
         ? "live"
         : "history";
+      const enteredLive = nextMode === "live" && this.mode !== "live";
       const changed = nextMode !== this.mode
         || logger.active_session?.id !== this.logger?.active_session?.id;
       this.logger = logger;
       this.mode = nextMode;
-      if (changed) this.refreshForMode();
+      if (changed) this.refreshForMode(enteredLive);
     }
 
-    refreshForMode() {
+    refreshForMode(reloadLive = false) {
       if (this.mode === "live") {
         $("#realtime-controls").classList.remove("hidden");
         $("#history-controls").classList.add("hidden");
@@ -148,7 +149,7 @@
           : "RUN requested; waiting for the poller to create a session.";
         if (this.logger?.active_session) {
           const id = this.logger.active_session.id;
-          if (id !== this.currentSessionId) {
+          if (reloadLive || id !== this.currentSessionId) {
             this.loadRealtimeWindow();
           } else {
             this.connectRealtime();

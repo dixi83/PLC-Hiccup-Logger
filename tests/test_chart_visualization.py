@@ -1,6 +1,11 @@
 import asyncio
+import base64
 import hashlib
 import json
+import socket
+import struct
+import threading
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -8,8 +13,11 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
 
+import pytest
 from sqlalchemy import create_engine
+from uvicorn import Config, Server
 
+import s7_logger.api.app as app_module
 from s7_logger.api.app import create_app
 from s7_logger.config import load_settings
 from s7_logger.domain import (
@@ -91,6 +99,7 @@ async def _websocket_messages(
     *,
     cookie: str | None = None,
     query: str = "",
+    sent_messages: int = 1,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
     connected = False
@@ -124,12 +133,68 @@ async def _websocket_messages(
     }
     task = asyncio.create_task(application(scope, receive, send))
     for _ in range(100):
-        if messages and messages[-1]["type"] in {"websocket.send", "websocket.close"}:
+        if (
+            any(message["type"] == "websocket.close" for message in messages)
+            or sum(message["type"] == "websocket.send" for message in messages) >= sent_messages
+        ):
             break
         await asyncio.sleep(0.01)
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
     return messages
+
+
+def _websocket_handshake(
+    connection: socket.socket,
+    path: str,
+    token: str,
+) -> bytes:
+    key = base64.b64encode(b"0123456789abcdef").decode("ascii")
+    request = (
+        f"GET {path} HTTP/1.1\r\n"
+        "Host: 127.0.0.1\r\n"
+        "Upgrade: websocket\r\n"
+        "Connection: Upgrade\r\n"
+        f"Sec-WebSocket-Key: {key}\r\n"
+        "Sec-WebSocket-Version: 13\r\n"
+        f"Cookie: s7_logger_session={token}\r\n"
+        "\r\n"
+    )
+    connection.sendall(request.encode("ascii"))
+    response = b""
+    while b"\r\n\r\n" not in response:
+        response += connection.recv(4096)
+    return response
+
+
+def _receive_exact(connection: socket.socket, length: int) -> bytes:
+    result = b""
+    while len(result) < length:
+        chunk = connection.recv(length - len(result))
+        if not chunk:
+            raise AssertionError("WebSocket connection closed before the frame was complete")
+        result += chunk
+    return result
+
+
+def _receive_websocket_json(connection: socket.socket) -> dict[str, Any]:
+    while True:
+        first, second = _receive_exact(connection, 2)
+        opcode = first & 0x0F
+        length = second & 0x7F
+        if length == 126:
+            length = struct.unpack("!H", _receive_exact(connection, 2))[0]
+        elif length == 127:
+            length = struct.unpack("!Q", _receive_exact(connection, 8))[0]
+        masking_key = _receive_exact(connection, 4) if second & 0x80 else b""
+        payload = _receive_exact(connection, length)
+        if masking_key:
+            payload = bytes(value ^ masking_key[index % 4] for index, value in enumerate(payload))
+        if opcode == 1:
+            decoded: dict[str, Any] = json.loads(payload)
+            return decoded
+        if opcode == 8:
+            raise AssertionError("WebSocket closed before a JSON message arrived")
 
 
 def _chart_fixture(tmp_path: Path) -> tuple[Any, Any, str, UUID, UUID, datetime]:
@@ -316,6 +381,125 @@ def test_realtime_websocket_authentication_cursor_and_new_measurements(tmp_path:
     engine.dispose()
 
 
+def test_realtime_websocket_cursor_does_not_skip_filtered_batch_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    application, engine, token, session_id, tag_id, started_at = _chart_fixture(tmp_path)
+    factory = create_session_factory(engine)
+    with session_scope(factory) as database:
+        other_connection = PLCConnectionRepository(database).create(
+            PLCConnectionSpec(
+                name="Other PLC",
+                host="192.0.2.41",
+                plc_family=PLCFamily.S7_400,
+                communication_driver=PLCDriver.CLASSIC_S7,
+                rack=0,
+                slot=4,
+            )
+        )
+        other_tag = TagRepository(database).create(
+            TagSpec(
+                plc_connection_id=other_connection.id,
+                name="Other PLC tag",
+                address_or_symbolic_path="DB1.DBW2",
+                address_kind=AddressKind.ABSOLUTE,
+                data_type=DataType.INT,
+            )
+        )
+        for measurement_id in range(4, 9):
+            database.add(
+                Measurement(
+                    id=measurement_id,
+                    session_id=session_id,
+                    tag_id=tag_id if measurement_id % 2 == 0 else other_tag.id,
+                    observed_at=started_at + timedelta(seconds=measurement_id - 1),
+                    value_numeric=float(measurement_id),
+                    quality=ReadQuality.GOOD,
+                )
+            )
+    monkeypatch.setattr(app_module, "_REALTIME_BATCH_SIZE", 2)
+
+    async def exercise() -> None:
+        async with application.router.lifespan_context(application):
+            messages = await _websocket_messages(
+                application,
+                f"/api/log-sessions/{session_id}/measurements/ws",
+                cookie=f"s7_logger_session={token}",
+                query=f"after_id=3&tag_ids={tag_id}",
+                sent_messages=2,
+            )
+            payloads = [
+                json.loads(message["text"])
+                for message in messages
+                if message["type"] == "websocket.send"
+            ]
+            assert [item["id"] for item in payloads[0]["measurements"]] == [4, 6]
+            assert payloads[0]["cursor"] == 6
+            assert [item["id"] for item in payloads[1]["measurements"]] == [8]
+            assert payloads[1]["cursor"] == 8
+
+    asyncio.run(exercise())
+    engine.dispose()
+
+
+def test_uvicorn_websocket_transports_new_measurements_without_restart(tmp_path: Path) -> None:
+    application, engine, token, session_id, tag_id, started_at = _chart_fixture(tmp_path)
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    server = Server(
+        Config(
+            application,
+            host="127.0.0.1",
+            port=port,
+            log_level="warning",
+            lifespan="on",
+        )
+    )
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 5
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert server.started
+
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
+            response = _websocket_handshake(
+                connection,
+                f"/api/log-sessions/{session_id}/measurements/ws?after_id=1&tag_ids={tag_id}",
+                token,
+            )
+            assert response.startswith(b"HTTP/1.1 101 ")
+            first = _receive_websocket_json(connection)
+            assert [item["id"] for item in first["measurements"]] == [2, 3]
+            assert first["cursor"] == 3
+
+            with session_scope(create_session_factory(engine)) as database:
+                database.add(
+                    Measurement(
+                        id=4,
+                        session_id=session_id,
+                        tag_id=tag_id,
+                        observed_at=started_at + timedelta(seconds=3),
+                        value_numeric=1.0,
+                        quality=ReadQuality.GOOD,
+                    )
+                )
+
+            second = _receive_websocket_json(connection)
+            assert [item["id"] for item in second["measurements"]] == [4]
+            assert second["cursor"] == 4
+    finally:
+        server.should_exit = True
+        thread.join(timeout=5)
+        listener.close()
+        engine.dispose()
+    assert not thread.is_alive()
+
+
 def test_frontend_contains_synchronized_chart_controls_and_quality_rules() -> None:
     root = Path(__file__).resolve().parents[1] / "src" / "s7_logger" / "api"
     html = (root / "index.html").read_text(encoding="utf-8")
@@ -331,6 +515,7 @@ def test_frontend_contains_synchronized_chart_controls_and_quality_rules() -> No
     assert 'stepped: tag.data_type === "BOOL"' in javascript
     assert 'measurement.quality === "GOOD" ? measurement.value : null' in javascript
     assert "this.seenIds.has(measurement.id)" in javascript
+    assert "this.refreshForMode(enteredLive)" in javascript
     chart_asset = (root / "vendor" / "chart.umd.min.js").read_bytes()
     license_text = (
         Path(__file__).resolve().parents[1] / "compliance" / "licenses" / "chart.js" / "LICENSE.md"

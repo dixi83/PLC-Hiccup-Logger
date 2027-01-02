@@ -79,6 +79,7 @@ _CHART_PATH = Path(__file__).resolve().parent / "vendor" / "chart.umd.min.js"
 _CHART_APP_PATH = Path(__file__).resolve().parent / "chart-app.js"
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _REALTIME_POLL_SECONDS = 0.5
+_REALTIME_BATCH_SIZE = 5_000
 
 
 class LoginLimiter:
@@ -575,12 +576,14 @@ def create_app(
                                 session_id,
                                 after_id=next_cursor,
                                 tag_ids=parsed_tag_ids,
+                                limit=_REALTIME_BATCH_SIZE,
                             )
                         ]
-                        return measurements, repository.latest_id_for_session(session_id)
+                        sent_cursor = measurements[-1].id if measurements else next_cursor
+                        return measurements, sent_cursor
 
-                measurements, latest_cursor = await asyncio.to_thread(read_measurements)
-                cursor = max(cursor, latest_cursor)
+                measurements, sent_cursor = await asyncio.to_thread(read_measurements)
+                cursor = max(cursor, sent_cursor)
                 await websocket.send_json(
                     {
                         "type": "measurements",

@@ -27,23 +27,20 @@ def test_repository_governance_baseline_passes() -> None:
 
 def test_runtime_dependency_artifacts_are_release_approved() -> None:
     inventory = json.loads(
-        (REPOSITORY_ROOT / "compliance" / "dependency-inventory.json").read_text(
-            encoding="utf-8"
-        )
+        (REPOSITORY_ROOT / "compliance" / "dependency-inventory.json").read_text(encoding="utf-8")
     )
 
     assert inventory["status"] == "release-approved"
     runtime = [
         package for package in inventory["packages"] if package["scope"].startswith("runtime")
     ]
-    assert len(runtime) == 28
-    assert len(inventory["packages"]) == 39
+    assert len(runtime) == 29
+    assert len(inventory["packages"]) == 40
     assert all(package["license_review"]["status"] == "approved" for package in runtime)
     assert all(package["license_review"]["artifact_review"] == "verified" for package in runtime)
     assert all(package["license_review"]["license_files"] for package in runtime)
     assert all(
-        package["license_review"]["status"] == "approved"
-        for package in inventory["packages"]
+        package["license_review"]["status"] == "approved" for package in inventory["packages"]
     )
 
 
@@ -108,10 +105,7 @@ def test_release_approved_inventory_requires_verified_runtime_review(tmp_path: P
 
     errors = validate_repository(tmp_path)
 
-    assert any(
-        "release-approved inventory requires approved review" in error
-        for error in errors
-    )
+    assert any("release-approved inventory requires approved review" in error for error in errors)
 
 
 @pytest.mark.parametrize("invalid_scope", ["runtime", "transitive", "", None])

@@ -24,6 +24,7 @@ are recorded in `compliance/dependency-inventory.json` and the generated Cyclone
 | pycparser | 3.12 | Eli Bendersky / contributors | BSD-3-Clause | https://github.com/eliben/pycparser | `compliance/licenses/pycparser/LICENSE` | Exact artifact metadata and license reviewed |
 | SQLAlchemy | 2.1.10 | Michael Bayer / SQLAlchemy contributors | MIT | https://github.com/sqlalchemy/sqlalchemy | `compliance/licenses/packages/sqlalchemy-2.1.10/` | Exact artifact reviewed |
 | Uvicorn | 0.58.0 | Encode contributors | BSD-3-Clause | https://github.com/Kludex/uvicorn | https://github.com/Kludex/uvicorn/blob/main/LICENSE.md | Exact PyPI metadata reviewed |
+| wsproto | 1.3.2 | python-hyper contributors | MIT | https://github.com/python-hyper/wsproto | `compliance/licenses/packages/wsproto-1.3.2/` | Exact PyPI metadata and installed license reviewed; required for Uvicorn WebSocket transport |
 | PostgreSQL container | 17-trixie, digest `sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57` | PostgreSQL Global Development Group / official image maintainers | PostgreSQL License; third-party image contents retain upstream terms | https://www.postgresql.org/ | https://www.postgresql.org/about/licence/ | Official image and exact digest selected |
 | Python container | 3.13-slim-trixie, digest `sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f` | Python Software Foundation / official image maintainers | PSF License; third-party image contents retain upstream terms | https://github.com/docker-library/python | https://docs.python.org/3/license.html | Official image and exact digest selected |
 | Chart.js | 4.5.1 | Chart.js contributors | MIT | https://github.com/chartjs/Chart.js | `compliance/licenses/chart.js/LICENSE.md`; vendored browser asset at `src/s7_logger/api/vendor/chart.umd.min.js` | Exact npm artifact and SHA-1 package integrity reviewed; locally served UMD bundle |
@@ -74,6 +75,7 @@ license and notice artifacts are retained under `compliance/licenses/packages/`.
 | tzdata | 2026.6 | Apache-2.0 | https://github.com/python/tzdata | 2 |
 | typing-extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions | 1 |
 | uvicorn | 0.58.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn | 1 |
+| wsproto | 1.3.2 | MIT | https://github.com/python-hyper/wsproto | 1 |
 
 ## Release maintenance checklist
 

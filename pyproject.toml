@@ -13,6 +13,7 @@ dependencies = [
     "s7commplus==0.11.0",
     "sqlalchemy==2.1.10",
     "uvicorn==0.58.0",
+    "wsproto==1.3.2",
 ]
 
 [dependency-groups]

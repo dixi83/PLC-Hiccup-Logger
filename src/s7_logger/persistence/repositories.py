@@ -931,16 +931,6 @@ class MeasurementRepository:
             statement = statement.where(Measurement.tag_id.in_(tag_ids))
         return [self._sample_from_model(row) for row in self._session.scalars(statement)]
 
-    def latest_id_for_session(self, session_id: UUID) -> int:
-        """Return the global realtime cursor, including unrequested tags."""
-        latest = self._session.scalar(
-            select(Measurement.id)
-            .where(Measurement.session_id == session_id)
-            .order_by(Measurement.id.desc())
-            .limit(1)
-        )
-        return int(latest or 0)
-
     @staticmethod
     def _sample_from_model(row: Measurement) -> MeasurementSample:
         observed_at = row.observed_at
